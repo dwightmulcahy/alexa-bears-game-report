@@ -1,0 +1,167 @@
+const { test, beforeEach, afterEach, mock } = require('node:test');
+const assert = require('node:assert/strict');
+const https = require('node:https');
+const { EventEmitter } = require('node:events');
+
+Object.assign(process.env, {
+  S3_PERSISTENCE_BUCKET: 'bucket',
+  S3_PERSISTENCE_REGION: 'us-east-1',
+  AWS_ACCESS_KEY_ID: 'test',
+  AWS_SECRET_ACCESS_KEY: 'test',
+});
+const { handler } = require('../lambda/index.js');
+
+// Per-test fake of the ESPN feed: reply(url) returns { events, status, body, fail }.
+let reply;
+let urls;
+
+beforeEach(() => {
+  urls = [];
+  mock.timers.enable({ apis: ['Date'], now: new Date('2026-10-20T12:00:00Z') });
+  mock.method(console, 'error', () => {});
+  mock.method(console, 'log', () => {});
+  mock.method(Math, 'random', () => 0);
+  mock.method(https, 'get', (url, options, onResponse) => {
+    urls.push(url);
+    const req = new EventEmitter();
+    const { events, status = 200, body, fail } = reply(url);
+    req.destroy = (err) => req.emit('error', err);
+    req.setTimeout = (ms, onTimeout) => {
+      if (fail === 'timeout') setImmediate(onTimeout);
+    };
+    if (fail === 'timeout') return req;
+    setImmediate(() => {
+      const res = new EventEmitter();
+      Object.assign(res, { statusCode: status, resume() {}, setEncoding() {} });
+      onResponse(res);
+      if (fail === 'stream') {
+        res.emit('error', new Error('connection reset'));
+        return;
+      }
+      res.emit('data', body ?? JSON.stringify({ events }));
+      res.emit('end');
+    });
+    return req;
+  });
+});
+afterEach(() => {
+  mock.restoreAll();
+  mock.timers.reset();
+});
+
+const score = (value) => (value === undefined ? undefined : { value });
+const game = (date, bears, them, state = 'post', name = 'Green Bay Packers') => ({
+  date,
+  competitions: [{
+    status: { type: { completed: state === 'post', state } },
+    competitors: [
+      { id: '9', score: score(them), team: { displayName: name } },
+      { id: '3', score: score(bears), team: { displayName: 'Chicago Bears' } },
+    ],
+  }],
+});
+const regularSeason = (...events) => (url) => ({ events: url.endsWith('seasontype=2') ? events : [] });
+
+const invoke = (request) => new Promise((resolve, reject) => {
+  handler({ version: '1.0', session: {}, context: { System: {} }, request }, {},
+    (err, res) => (err ? reject(err) : resolve(res.response)));
+});
+const launch = () => invoke({ type: 'LaunchRequest' });
+const intent = (name) => invoke({ type: 'IntentRequest', intent: { name } });
+const ssml = (res) => res.outputSpeech.ssml;
+
+test('loss: score, then sad trombone, then insult', async () => {
+  reply = regularSeason(game('2026-10-11T17:00Z', 7, 31));
+  const res = await launch();
+  assert.match(ssml(res), /October 11, the Bears lost to the Green Bay Packers, 31 to 7\. <audio src="[^"]*sad-trombone\.mp3[^"]*"\/> They need to learn how to play football\./);
+  assert.equal(res.shouldEndSession, true);
+});
+
+test('win: score, then cheering, then victory line', async () => {
+  reply = regularSeason(game('2026-10-11T17:00Z', 31, 7));
+  assert.match(ssml(await intent('GetResultIntent')), /beat the Green Bay Packers, 31 to 7\. <audio src="[^"]*cheer\.mp3[^"]*"\/> Bear down!/);
+});
+
+test('tie: no sound', async () => {
+  reply = regularSeason(game('2026-10-11T17:00Z', 7, 7));
+  const speech = ssml(await launch());
+  assert.match(speech, /tied the Green Bay Packers, 7 to 7/);
+  assert.doesNotMatch(speech, /<audio/);
+});
+
+test('uses the latest final and ignores upcoming or unscored games', async () => {
+  const noStatus = game('2026-10-19T17:00Z', 1, 2);
+  delete noStatus.competitions[0].status;
+  reply = regularSeason(
+    game('2026-10-11T17:00Z', 24, 20),
+    game('2026-10-04T17:00Z', 0, 40),
+    game('2026-10-25T17:00Z', undefined, undefined, 'pre'),
+    game('2026-10-17T17:00Z', undefined, 3),
+    game('2026-10-18T17:00Z', 3, undefined),
+    noStatus,
+  );
+  assert.match(ssml(await launch()), /October 11, the Bears beat/);
+});
+
+test('says so when a game is in progress', async () => {
+  reply = regularSeason(game('2026-10-11T17:00Z', 31, 7), game('2026-10-20T00:15Z', 0, 3, 'in'));
+  assert.match(ssml(await launch()), /playing right now.*October 11, the Bears beat/);
+});
+
+test('January games belong to the season that started the year before', async () => {
+  mock.timers.setTime(Date.parse('2027-01-20T12:00:00Z'));
+  reply = (url) => ({ events: url.endsWith('season=2026&seasontype=3') ? [game('2027-01-17T18:00Z', 20, 10)] : [] });
+  assert.match(ssml(await launch()), /January 17, the Bears beat/);
+  assert.equal(urls.length, 2);
+});
+
+test('falls back to the previous season', async () => {
+  reply = (url) => ({ events: url.includes('season=2025&') ? [game('2026-01-04T18:00Z', 20, 10)] : [] });
+  assert.match(ssml(await launch()), /January 4, the Bears beat/);
+});
+
+test('no finished game anywhere, including a feed without events', async () => {
+  reply = () => ({ body: '{}' });
+  assert.match(ssml(await launch()), /could not find a finished Bears game/);
+});
+
+test('escapes markup in team names', async () => {
+  reply = regularSeason(game('2026-10-11T17:00Z', 7, 31, 'post', 'A&B <"C">'));
+  assert.match(ssml(await launch()), /A&amp;B &lt;&quot;C&quot;&gt;/);
+});
+
+for (const [name, failure] of Object.entries({
+  'HTTP error': { status: 500 },
+  'invalid JSON': { body: '<html>' },
+  timeout: { fail: 'timeout' },
+  'dropped connection': { fail: 'stream' },
+})) {
+  test(`feed failure: ${name}`, async () => {
+    reply = () => failure;
+    assert.match(ssml(await launch()), /could not reach the scoreboard/);
+  });
+}
+
+test('help and fallback keep the session open', async () => {
+  for (const name of ['AMAZON.HelpIntent', 'AMAZON.FallbackIntent']) {
+    const res = await intent(name);
+    assert.match(ssml(res), /did the Bears win/);
+    assert.equal(res.shouldEndSession, false);
+  }
+});
+
+test('stop, cancel and home end the session', async () => {
+  for (const name of ['AMAZON.StopIntent', 'AMAZON.CancelIntent', 'AMAZON.NavigateHomeIntent']) {
+    const res = await intent(name);
+    assert.match(ssml(res), /Bear down/);
+    assert.equal(res.shouldEndSession, true);
+  }
+});
+
+test('session ended returns no speech', async () => {
+  assert.equal((await invoke({ type: 'SessionEndedRequest' })).outputSpeech, undefined);
+});
+
+test('unknown intent reaches the error handler', async () => {
+  assert.match(ssml(await intent('NopeIntent')), /fumbled/);
+});
