@@ -1,5 +1,7 @@
 # Bears Game Report
 
+[![CI](https://github.com/dwightmulcahy/alexa-bears-game-report/actions/workflows/ci.yml/badge.svg)](https://github.com/dwightmulcahy/alexa-bears-game-report/actions/workflows/ci.yml)
+
 Alexa skill that announces the Chicago Bears' last final score, then plays cheering and a victory line after a win, or a sad trombone and an insult after a loss.
 
 > "Alexa, ask bears game report did the Bears win"
@@ -20,8 +22,8 @@ Alexa skill that announces the Chicago Bears' last final score, then plays cheer
 ## Test
 
 ```sh
-npm install --prefix lambda
-NODE_PATH=lambda/node_modules node test/test.js
+npm ci
+npm run coverage
 ```
 
-Tests use simulated scores. Live scores come from ESPN's unofficial feed, which can change without notice. Not affiliated with the Chicago Bears, the NFL or ESPN.
+CI runs the same command on every pull request and push to `main`, and fails below 100% coverage. Tests use simulated scores. Live scores come from ESPN's unofficial feed, which can change without notice. Not affiliated with the Chicago Bears, the NFL or ESPN.
