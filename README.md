@@ -1,0 +1,27 @@
+# Bears Game Report
+
+Alexa skill that announces the Chicago Bears' last final score, then plays cheering and a victory line after a win, or a sad trombone and an insult after a loss.
+
+> "Alexa, ask bears game report did the Bears win"
+
+## Install
+
+1. In the Alexa developer console, create a skill: English (US), Custom, Alexa-Hosted (Node.js), Start from Scratch.
+2. Build tab, JSON Editor: paste `skill-package/interactionModels/custom/en-US.json`, then save and build.
+3. Code tab: replace `index.js` and `package.json` with the versions in `lambda/`, then deploy.
+4. Code tab, S3 storage: upload `sounds/cheer.mp3` and `sounds/sad-trombone.mp3` to the `Media` folder.
+5. Test tab: set the skill to Development.
+
+## Edit
+
+- Sayings: `WIN_LINES` and `LOSS_LINES` in `lambda/index.js`.
+- Sounds: MP3, 48 kbps, 24 kHz, same filenames. `sounds/generate.py` (needs numpy) writes the source WAV files.
+
+## Test
+
+```sh
+npm install --prefix lambda
+NODE_PATH=lambda/node_modules node test/test.js
+```
+
+Tests use simulated scores. Live scores come from ESPN's unofficial feed, which can change without notice. Not affiliated with the Chicago Bears, the NFL or ESPN.

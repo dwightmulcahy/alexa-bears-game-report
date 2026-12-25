@@ -1,0 +1,16 @@
+{
+  "manifest": {
+    "manifestVersion": "1.0",
+    "apis": { "custom": {} },
+    "publishingInformation": {
+      "locales": {
+        "en-US": {
+          "name": "Bears Game Report",
+          "summary": "Did the Bears win or lose?",
+          "description": "Announces the last Chicago Bears score with cheers or a sad trombone.",
+          "examplePhrases": ["Alexa, open bears game report"]
+        }
+      }
+    }
+  }
+}

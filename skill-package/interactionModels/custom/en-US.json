@@ -1,0 +1,33 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "bears game report",
+      "intents": [
+        {
+          "name": "GetResultIntent",
+          "slots": [],
+          "samples": [
+            "did the bears win",
+            "did the bears lose",
+            "did the bears win or lose",
+            "if the bears won",
+            "if the bears lost",
+            "how did the bears do",
+            "what was the bears score",
+            "what was the score",
+            "for the score",
+            "who won the bears game",
+            "did they win",
+            "did they lose"
+          ]
+        },
+        { "name": "AMAZON.HelpIntent", "samples": [] },
+        { "name": "AMAZON.StopIntent", "samples": [] },
+        { "name": "AMAZON.CancelIntent", "samples": [] },
+        { "name": "AMAZON.FallbackIntent", "samples": [] },
+        { "name": "AMAZON.NavigateHomeIntent", "samples": [] }
+      ],
+      "types": []
+    }
+  }
+}

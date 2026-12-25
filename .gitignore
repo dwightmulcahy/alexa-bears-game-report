@@ -1,0 +1,6 @@
+node_modules/
+*.zip
+*.wav
+.env
+.ask/
+.DS_Store
