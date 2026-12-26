@@ -6,6 +6,12 @@ Alexa skill that announces the Chicago Bears' last final score, then plays cheer
 
 > "Alexa, ask bears game report did the Bears win"
 
+Asked during halftime of a Bears game, it gives the halftime score and one insult, or a sad trombone and three insults if they are losing.
+
+> "Alexa, ask bears game report for the halftime report"
+
+Alexa skills cannot start talking on their own. For a hands-free report, create an Alexa Routine that opens the skill about 90 minutes after kickoff.
+
 ## Install
 
 1. In the Alexa developer console, create a skill: English (US), Custom, Alexa-Hosted (Node.js), Start from Scratch.
@@ -16,7 +22,7 @@ Alexa skill that announces the Chicago Bears' last final score, then plays cheer
 
 ## Edit
 
-- Sayings: `WIN_LINES` and `LOSS_LINES` in `lambda/index.js`.
+- Sayings: `WIN_LINES`, `LOSS_LINES`, `HALFTIME_LINES` and `HALFTIME_LOSING_LINES` in `lambda/index.js`.
 - Sounds: MP3, 48 kbps, 24 kHz, same filenames. `sounds/generate.py` (needs numpy) writes the source WAV files.
 
 ## Test

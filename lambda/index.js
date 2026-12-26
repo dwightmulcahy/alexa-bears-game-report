@@ -3,6 +3,7 @@ const AWS = require('aws-sdk');
 const https = require('https');
 
 const TEAM_ID = '3'; // Chicago Bears on ESPN
+const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl';
 const TZ = 'America/Chicago';
 
 const WIN_LINES = [
@@ -26,7 +27,32 @@ const LOSS_LINES = [
 ];
 const TIE_LINES = ['A tie. They could not even lose properly.'];
 
-const pick = (list) => list[Math.floor(Math.random() * list.length)];
+// Halftime while leading or tied: one insult.
+const HALFTIME_LINES = [
+  'Do not get excited. They still have a whole half to ruin this.',
+  'Even a broken clock is right twice a day.',
+  'The marching band is about to show them what teamwork looks like.',
+  'They are celebrating already, because nobody told them there are two halves.',
+  'I have seen this movie. The Bears do not make it to the end.',
+];
+// Halftime while losing: HALFTIME_LOSING_COUNT insults in a row.
+const HALFTIME_LOSING_COUNT = 3;
+const HALFTIME_LOSING_LINES = [
+  'They need to learn how to play football, and they have about twelve minutes to do it.',
+  'The best thing the Bears did in that half was leave the field.',
+  'The marching band just gained more yards than the offense.',
+  'The coach is drawing up a new play. It is called, catch the ball.',
+  'The hot dog vendor has made more completions than the quarterback.',
+  'Fans are asking for a refund, and so is the scoreboard.',
+  'Their game plan appears to have been written in crayon.',
+  'Even the goalposts are trying to leave early.',
+];
+
+function pickSome(list, count) {
+  const left = [...list];
+  return Array.from({ length: count }, () => left.splice(Math.floor(Math.random() * left.length), 1)[0]);
+}
+const pick = (list) => pickSome(list, 1)[0];
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
   .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -64,20 +90,34 @@ function getJson(url) {
   });
 }
 
+function toGame(event) {
+  const comp = event.competitions[0];
+  const isBears = (c) => String(c.id) === TEAM_ID;
+  return {
+    date: new Date(event.date),
+    status: (comp.status && comp.status.type) || {},
+    bears: comp.competitors.find(isBears),
+    opponent: comp.competitors.find((c) => !isBears(c)),
+  };
+}
+
 // Regular season (2) and playoffs (3) for one season; preseason is ignored.
 async function getGames(season) {
-  const base = `https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/${TEAM_ID}/schedule`;
-  const pages = await Promise.all([2, 3].map((t) => getJson(`${base}?season=${season}&seasontype=${t}`)));
-  return pages.flatMap((p) => p.events || []).map((event) => {
-    const comp = event.competitions[0];
-    const isBears = (c) => String(c.id) === TEAM_ID;
-    return {
-      date: new Date(event.date),
-      status: (comp.status && comp.status.type) || {},
-      bears: comp.competitors.find(isBears),
-      opponent: comp.competitors.find((c) => !isBears(c)),
-    };
-  });
+  const pages = await Promise.all([2, 3].map((t) => getJson(
+    `${ESPN}/teams/${TEAM_ID}/schedule?season=${season}&seasontype=${t}`,
+  )));
+  return pages.flatMap((p) => p.events || []).map(toGame);
+}
+
+// The Bears game being played now, if any. Scores here are strings, unlike the schedule's objects.
+async function getLiveGame() {
+  try {
+    const { events = [] } = await getJson(`${ESPN}/scoreboard`);
+    return events.map(toGame).find((g) => g.bears && g.status.state === 'in');
+  } catch (err) {
+    console.error('Live scoreboard failed:', err);
+    return undefined;
+  }
 }
 
 const isFinal = (g) => g.status.completed === true && g.bears.score && g.opponent.score;
@@ -85,14 +125,27 @@ const isFinal = (g) => g.status.completed === true && g.bears.score && g.opponen
 async function getLatest(now = new Date()) {
   // An NFL season is named for the year it starts in; January games belong to the year before.
   const season = now.getUTCMonth() >= 7 ? now.getUTCFullYear() : now.getUTCFullYear() - 1;
-  let games = await getGames(season);
-  const live = games.some((g) => g.status.state === 'in');
+  const [live, current] = await Promise.all([getLiveGame(), getGames(season)]);
+  let games = current;
   if (!games.some(isFinal)) games = await getGames(season - 1);
   const last = games.filter(isFinal).sort((a, b) => b.date - a.date)[0];
   return { live, last };
 }
 
+function halftimeSpeech(game) {
+  const us = Number(game.bears.score);
+  const them = Number(game.opponent.score);
+  const opponent = esc(game.opponent.team.displayName);
+  if (us < them) {
+    return `It is halftime, and the Bears are losing to the ${opponent}, ${them} to ${us}. `
+      + `${soundTag('sad-trombone.mp3')} ${pickSome(HALFTIME_LOSING_LINES, HALFTIME_LOSING_COUNT).join(' ')}`;
+  }
+  const state = us > them ? 'somehow beating' : 'tied with';
+  return `It is halftime, and the Bears are ${state} the ${opponent}, ${us} to ${them}. ${pick(HALFTIME_LINES)}`;
+}
+
 function buildSpeech({ live, last }) {
+  if (live && live.status.name === 'STATUS_HALFTIME') return halftimeSpeech(live);
   const intro = live ? 'The Bears are playing right now, so here is their last final score. ' : '';
   if (!last) return `${intro}I could not find a finished Bears game.`;
 
