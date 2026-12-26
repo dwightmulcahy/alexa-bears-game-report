@@ -4,7 +4,8 @@
   "scripts": {
     "postinstall": "npm ci --prefix lambda",
     "test": "node --test test/*.test.js",
-    "coverage": "c8 --100 --all --include 'lambda/*.js' --reporter text --reporter lcov npm test"
+    "coverage": "c8 --100 --all --include 'lambda/*.js' --reporter text --reporter lcov npm test",
+    "package": "npm ci --omit=dev --prefix lambda && rm -f lambda.zip && cd lambda && zip -qr ../lambda.zip index.js package.json node_modules"
   },
   "devDependencies": {
     "c8": "^10.1.3"

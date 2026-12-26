@@ -3,12 +3,6 @@ const assert = require('node:assert/strict');
 const https = require('node:https');
 const { EventEmitter } = require('node:events');
 
-Object.assign(process.env, {
-  S3_PERSISTENCE_BUCKET: 'bucket',
-  S3_PERSISTENCE_REGION: 'us-east-1',
-  AWS_ACCESS_KEY_ID: 'test',
-  AWS_SECRET_ACCESS_KEY: 'test',
-});
 const { handler } = require('../lambda/index.js');
 
 // Per-test fake of the ESPN feed: reply(url) returns { events, status, body, fail }.

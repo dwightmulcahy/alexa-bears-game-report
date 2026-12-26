@@ -1,9 +1,10 @@
 const Alexa = require('ask-sdk-core');
-const AWS = require('aws-sdk');
 const https = require('https');
 
 const TEAM_ID = '3'; // Chicago Bears on ESPN
 const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl';
+// Public HTTPS copy of sounds/, pinned to a commit. Change the commit after replacing a sound.
+const SOUNDS = 'https://cdn.jsdelivr.net/gh/dwightmulcahy/alexa-bears-game-report@3c4aeff9f866b91133446394e590885411a96093/sounds';
 const TZ = 'America/Chicago';
 
 const WIN_LINES = [
@@ -56,18 +57,7 @@ const pick = (list) => pickSome(list, 1)[0];
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
   .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-function soundTag(file) {
-  const s3 = new AWS.S3({
-    region: process.env.S3_PERSISTENCE_REGION,
-    signatureVersion: 'v4',
-  });
-  const url = s3.getSignedUrl('getObject', {
-    Bucket: process.env.S3_PERSISTENCE_BUCKET,
-    Key: `Media/${file}`,
-    Expires: 300,
-  });
-  return `<audio src="${esc(url)}"/>`;
-}
+const soundTag = (file) => `<audio src="${SOUNDS}/${file}"/>`;
 
 function getJson(url) {
   return new Promise((resolve, reject) => {
