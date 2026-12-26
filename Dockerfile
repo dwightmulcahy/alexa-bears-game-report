@@ -1,0 +1,18 @@
+# Dependencies are plain JavaScript, so one build serves every CPU type.
+FROM --platform=$BUILDPLATFORM node:24-alpine AS deps
+WORKDIR /app
+COPY lambda/package.json lambda/package-lock.json lambda/
+COPY server/package.json server/package-lock.json server/
+RUN npm ci --omit=dev --prefix lambda && npm ci --omit=dev --prefix server
+
+FROM node:24-alpine
+LABEL org.opencontainers.image.source=https://github.com/dwightmulcahy/alexa-bears-game-report
+ENV NODE_ENV=production PORT=3000
+WORKDIR /app
+COPY --from=deps /app ./
+COPY lambda/index.js lambda/
+COPY server/index.js server/
+USER node
+EXPOSE 3000
+HEALTHCHECK --interval=60s --timeout=5s CMD wget -qO- http://127.0.0.1:$PORT/health || exit 1
+CMD ["node", "server/index.js"]

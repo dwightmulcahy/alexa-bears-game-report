@@ -30,6 +30,7 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             lambda/package-lock.json
+            server/package-lock.json
       - run: npm ci
       - name: Test (fails below 100% coverage)
         run: npm run coverage
@@ -48,3 +49,38 @@ jobs:
           coverage run --branch --include=sounds/generate.py sounds/generate.py
           coverage report -m --fail-under=100
           test -s trombone.wav && test -s cheer.wav
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - run: docker build -t skill .
+      - name: Start the container and check it
+        run: |
+          docker run -d --name skill -e SKILL_ID=amzn1.ask.skill.00000000-0000-4000-8000-000000000000 -p 3000:3000 skill
+          curl -sf --retry 10 --retry-delay 1 --retry-all-errors http://localhost:3000/health
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -d '{}' http://localhost:3000/)
+          test "$code" = 400 # unsigned requests are rejected
+      - if: failure()
+        run: docker logs skill
+
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [skill, sounds, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build for Intel and ARM, then push to GitHub's registry
+        env:
+          TOKEN: ${{ github.token }}
+          IMAGE: ghcr.io/${{ github.repository }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx create --use
+          docker buildx build --platform linux/amd64,linux/arm64 \
+            -t "$IMAGE:latest" -t "$IMAGE:$GITHUB_SHA" --push .
