@@ -18,7 +18,7 @@ test('skill manifest is valid JSON with an en-US locale', () => {
 });
 
 test('every sound the skill plays is MPEG-2 Layer III, 48 kbps, 24 kHz', () => {
-  const files = [...source.matchAll(/soundTag\('([^']+)'\)/g)].map((m) => m[1]);
+  const files = [...new Set([...source.matchAll(/soundTag\('([^']+)'\)/g)].map((m) => m[1]))];
   assert.equal(files.length, 2);
   for (const file of files) {
     const mp3 = read(`sounds/${file}`);

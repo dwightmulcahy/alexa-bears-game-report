@@ -61,6 +61,18 @@ const game = (date, bears, them, state = 'post', name = 'Green Bay Packers') => 
   }],
 });
 const regularSeason = (...events) => (url) => ({ events: url.endsWith('seasontype=2') ? events : [] });
+// The live scoreboard lists every team's game and gives scores as strings.
+const scoreboard = (bears, them, name, { state = 'in', seasonType = 2 } = {}) => {
+  const live = { ...game('2026-10-20T00:15Z', 0, 0, state), season: { type: seasonType } };
+  const [comp] = live.competitions;
+  comp.status.type.name = name;
+  comp.competitors[0].score = them;
+  comp.competitors[1].score = bears;
+  const other = structuredClone(live);
+  other.competitions[0].competitors[1].id = '8';
+  return { events: [other, live] };
+};
+const withLive = (live, ...events) => (url) => (url.endsWith('/scoreboard') ? live : regularSeason(...events)(url));
 
 const invoke = (request) => new Promise((resolve, reject) => {
   handler({ version: '1.0', session: {}, context: { System: {} }, request }, {},
@@ -104,15 +116,59 @@ test('uses the latest final and ignores upcoming or unscored games', async () =>
 });
 
 test('says so when a game is in progress', async () => {
-  reply = regularSeason(game('2026-10-11T17:00Z', 31, 7), game('2026-10-20T00:15Z', 0, 3, 'in'));
+  reply = withLive(scoreboard('0', '3', 'STATUS_IN_PROGRESS'), game('2026-10-11T17:00Z', 31, 7));
   assert.match(ssml(await launch()), /playing right now.*October 11, the Bears beat/);
+});
+
+test('uses a new final from the scoreboard before the schedule has it', async () => {
+  reply = withLive(
+    scoreboard('9', '17', 'STATUS_FINAL', { state: 'post' }),
+    game('2026-10-11T17:00Z', 31, 7),
+    game('2026-10-20T00:15Z', undefined, undefined, 'pre'),
+  );
+  const speech = ssml(await launch());
+  assert.match(speech, /October 19, the Bears lost to the Green Bay Packers, 17 to 9/);
+  assert.doesNotMatch(speech, /playing right now/);
+});
+
+test('ignores preseason games on the scoreboard', async () => {
+  reply = withLive(
+    scoreboard('9', '17', 'STATUS_FINAL', { state: 'post', seasonType: 1 }),
+    game('2026-10-11T17:00Z', 31, 7),
+  );
+  assert.match(ssml(await launch()), /October 11, the Bears beat/);
+});
+
+test('halftime, losing: sad trombone and three different insults', async () => {
+  // '9' against '17' also catches comparing scores as text.
+  reply = withLive(scoreboard('9', '17', 'STATUS_HALFTIME'), game('2026-10-11T17:00Z', 31, 7));
+  const speech = ssml(await launch());
+  assert.match(speech, /halftime, and the Bears are losing to the Green Bay Packers, 17 to 9\. <audio src="[^"]*sad-trombone\.mp3[^"]*"\/> They need to learn how to play football, .* leave the field\. .* than the offense\./);
+  assert.doesNotMatch(speech, /October 11/);
+});
+
+test('halftime, leading or tied: one insult and no sound', async () => {
+  for (const [bears, them, text] of [
+    ['17', '9', 'somehow beating the Green Bay Packers, 17 to 9'],
+    ['7', '7', 'tied with the Green Bay Packers, 7 to 7'],
+  ]) {
+    reply = withLive(scoreboard(bears, them, 'STATUS_HALFTIME'));
+    const speech = ssml(await launch());
+    assert.ok(speech.endsWith(`${text}. Do not get excited. They still have a whole half to ruin this.</speak>`), speech);
+    assert.doesNotMatch(speech, /<audio/);
+  }
+});
+
+test('still gives the last final when the live scoreboard is down', async () => {
+  reply = withLive({ status: 500 }, game('2026-10-11T17:00Z', 31, 7));
+  assert.match(ssml(await launch()), /October 11, the Bears beat/);
 });
 
 test('January games belong to the season that started the year before', async () => {
   mock.timers.setTime(Date.parse('2027-01-20T12:00:00Z'));
   reply = (url) => ({ events: url.endsWith('season=2026&seasontype=3') ? [game('2027-01-17T18:00Z', 20, 10)] : [] });
   assert.match(ssml(await launch()), /January 17, the Bears beat/);
-  assert.equal(urls.length, 2);
+  assert.equal(urls.length, 3);
 });
 
 test('falls back to the previous season', async () => {

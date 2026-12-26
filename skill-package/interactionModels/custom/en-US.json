@@ -18,7 +18,12 @@
             "for the score",
             "who won the bears game",
             "did they win",
-            "did they lose"
+            "did they lose",
+            "for the halftime report",
+            "for the halftime score",
+            "what is the halftime score",
+            "how are the bears doing at halftime",
+            "how are the bears doing"
           ]
         },
         { "name": "AMAZON.HelpIntent", "samples": [] },
