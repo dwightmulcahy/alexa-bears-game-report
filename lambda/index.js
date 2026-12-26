@@ -90,14 +90,20 @@ function getJson(url) {
   });
 }
 
+// The schedule gives scores as { value: 7 }, the scoreboard as '7'. No score yet gives NaN.
+const points = ({ score }) => Number(score && typeof score === 'object' ? score.value : score);
+
 function toGame(event) {
   const comp = event.competitions[0];
   const isBears = (c) => String(c.id) === TEAM_ID;
+  const bears = comp.competitors.find(isBears);
+  const opponent = comp.competitors.find((c) => !isBears(c));
   return {
     date: new Date(event.date),
     status: (comp.status && comp.status.type) || {},
-    bears: comp.competitors.find(isBears),
-    opponent: comp.competitors.find((c) => !isBears(c)),
+    us: points(bears),
+    them: points(opponent),
+    opponent: esc(opponent.team.displayName),
   };
 }
 
@@ -109,33 +115,35 @@ async function getGames(season) {
   return pages.flatMap((p) => p.events || []).map(toGame);
 }
 
-// The Bears game being played now, if any. Scores here are strings, unlike the schedule's objects.
-async function getLiveGame() {
+// This week's Bears games. The scoreboard shows a new final before the schedule does.
+async function getScoreboardGames() {
   try {
     const { events = [] } = await getJson(`${ESPN}/scoreboard`);
-    return events.map(toGame).find((g) => g.bears && g.status.state === 'in');
+    return events
+      .filter((e) => e.season.type !== 1
+        && e.competitions[0].competitors.some((c) => String(c.id) === TEAM_ID))
+      .map(toGame);
   } catch (err) {
     console.error('Live scoreboard failed:', err);
-    return undefined;
+    return [];
   }
 }
 
-const isFinal = (g) => g.status.completed === true && g.bears.score && g.opponent.score;
+const isFinal = (g) => g.status.completed === true && Number.isFinite(g.us) && Number.isFinite(g.them);
 
 async function getLatest(now = new Date()) {
   // An NFL season is named for the year it starts in; January games belong to the year before.
   const season = now.getUTCMonth() >= 7 ? now.getUTCFullYear() : now.getUTCFullYear() - 1;
-  const [live, current] = await Promise.all([getLiveGame(), getGames(season)]);
-  let games = current;
+  const [board, schedule] = await Promise.all([getScoreboardGames(), getGames(season)]);
+  const live = board.find((g) => g.status.state === 'in');
+  // Scoreboard first: the sort is stable, so it wins when both have the same game.
+  let games = [...board, ...schedule];
   if (!games.some(isFinal)) games = await getGames(season - 1);
   const last = games.filter(isFinal).sort((a, b) => b.date - a.date)[0];
   return { live, last };
 }
 
-function halftimeSpeech(game) {
-  const us = Number(game.bears.score);
-  const them = Number(game.opponent.score);
-  const opponent = esc(game.opponent.team.displayName);
+function halftimeSpeech({ us, them, opponent }) {
   if (us < them) {
     return `It is halftime, and the Bears are losing to the ${opponent}, ${them} to ${us}. `
       + `${soundTag('sad-trombone.mp3')} ${pickSome(HALFTIME_LOSING_LINES, HALFTIME_LOSING_COUNT).join(' ')}`;
@@ -149,9 +157,7 @@ function buildSpeech({ live, last }) {
   const intro = live ? 'The Bears are playing right now, so here is their last final score. ' : '';
   if (!last) return `${intro}I could not find a finished Bears game.`;
 
-  const us = Number(last.bears.score.value);
-  const them = Number(last.opponent.score.value);
-  const opponent = esc(last.opponent.team.displayName);
+  const { us, them, opponent } = last;
   const day = last.date.toLocaleDateString('en-US', {
     weekday: 'long', month: 'long', day: 'numeric', timeZone: TZ,
   });

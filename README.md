@@ -10,7 +10,19 @@ Asked during halftime of a Bears game, it gives the halftime score and one insul
 
 > "Alexa, ask bears game report for the halftime report"
 
-Alexa skills cannot start talking on their own. For a hands-free report, create an Alexa Routine that opens the skill about 90 minutes after kickoff.
+## Hands-free with Alexa Routines
+
+Alexa skills cannot start talking on their own, so use a routine to open this one. In the Alexa app, create two routines:
+
+| When | Wait | Custom action |
+|---|---|---|
+| Game Halftime: Chicago Bears | 1 minute | `ask bears game report for the halftime report` |
+| Game End: Chicago Bears | 5 minutes | `ask bears game report did the bears win` |
+
+1. Under Alexa Will, add the Wait action, then the Custom action with the phrase above. Custom must be the last action.
+2. Set Hear Alexa From to the Echo that should speak.
+
+The wait gives ESPN's feed time to update. Adjust it if the report comes too early or too late.
 
 ## Install
 
