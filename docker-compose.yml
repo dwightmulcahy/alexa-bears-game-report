@@ -1,0 +1,9 @@
+services:
+  bears-game-report:
+    image: ghcr.io/dwightmulcahy/alexa-bears-game-report:latest
+    container_name: bears-game-report
+    restart: unless-stopped
+    environment:
+      SKILL_ID: amzn1.ask.skill.REPLACE-ME
+    ports:
+      - "8585:3000"

@@ -2,9 +2,9 @@
   "name": "alexa-bears-game-report",
   "private": true,
   "scripts": {
-    "postinstall": "npm ci --prefix lambda",
+    "postinstall": "npm ci --prefix lambda && npm ci --prefix server",
     "test": "node --test test/*.test.js",
-    "coverage": "c8 --100 --all --include 'lambda/*.js' --reporter text --reporter lcov npm test",
+    "coverage": "c8 --100 --all --include 'lambda/*.js' --include 'server/*.js' --reporter text --reporter lcov npm test",
     "package": "npm ci --omit=dev --prefix lambda && rm -f lambda.zip && cd lambda && zip -qr ../lambda.zip index.js package.json node_modules"
   },
   "devDependencies": {
