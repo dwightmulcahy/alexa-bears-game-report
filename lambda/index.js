@@ -28,6 +28,64 @@ const LOSS_LINES = [
 ];
 const TIE_LINES = ['A tie. They could not even lose properly.'];
 
+// Backhanded compliments, added after the season record when it is a winning one.
+const WINNING_RECORD_LINES = [
+  'Even Ditka would not believe it.',
+  'They still suck, but now they suck with a winning record.',
+  'That is almost impressive, for the Bears.',
+  'Nobody is more surprised than the Bears.',
+  'Amazing what happens when the other teams show up even worse.',
+  'They suck a lot less than usual. Somebody write that down.',
+  'Clearly, the schedule maker felt sorry for them.',
+  'Enjoy it now. They are still the Bears.',
+];
+
+// ESPN's playoff week numbers. Week 4 is the Pro Bowl.
+const SUPER_BOWL = 5;
+const ROUNDS = {
+  1: { name: 'the Wild Card round', next: 'Two more wins and they are in the Super Bowl. Do not hold your breath.' },
+  2: { name: 'the Divisional round', next: 'One more win and they are in the Super Bowl. Something will go wrong.' },
+  3: { name: 'the NFC Championship game', next: 'They are going to the Super Bowl. Check the temperature in hell.' },
+  [SUPER_BOWL]: { name: 'the Super Bowl', next: 'The Bears are the champions. No, this is not a malfunction.' },
+};
+const PLAYOFF_WIN_LINES = [
+  'A playoff win! Even Ditka is checking the replay.',
+  'They still suck, but they suck deep into January.',
+  'The other team must have thought the game was tomorrow.',
+  'Take a picture. Your grandchildren will never believe you.',
+  'Not bad for a team that usually spends January on the couch.',
+];
+// After a playoff loss: PLAYOFF_LOSS_COUNT insults in a row.
+const PLAYOFF_LOSS_COUNT = 3;
+const PLAYOFF_LOSS_LINES = [
+  'They got all dressed up for the playoffs and forgot to bring a football team.',
+  'All that work, just to be embarrassed on national television.',
+  'The good news is, they cannot lose again until next season.',
+  'Their tee times are already booked.',
+  'They need to learn how to play football. They now have eight months.',
+  'The bus is running, and it is the only thing that ran well today.',
+];
+const SUPER_BOWL_WIN_LINES = [
+  'I have checked the score four times. It is still true.',
+  'Somebody wake up Ditka. He is not going to believe it.',
+  'They do not suck. I will deny saying that tomorrow.',
+];
+const SUPER_BOWL_LOSS_LINES = [
+  'The whole planet was watching, and that is what they came up with.',
+  'The commercials had a better game plan.',
+  'The halftime show put up more of a fight.',
+  'They came all that way to prove everyone right. They suck.',
+  'The confetti is the wrong color, and it is all their fault.',
+];
+const PLAYOFF_HALFTIME_LOSING_LINES = [
+  'They are thirty minutes from the couch.',
+  'Somebody start the bus.',
+  'This is the playoffs. Nobody appears to have told the Bears.',
+  'The equipment manager is already packing.',
+  'They waited all year for this, and this is what they brought.',
+  'Their season is on life support, and the offense is standing on the hose.',
+];
+
 // Halftime while leading or tied: one insult.
 const HALFTIME_LINES = [
   'Do not get excited. They still have a whole half to ruin this.',
@@ -83,14 +141,17 @@ function getJson(url) {
 // The schedule gives scores as { value: 7 }, the scoreboard as '7'. No score yet gives NaN.
 const points = ({ score }) => Number(score && typeof score === 'object' ? score.value : score);
 
-function toGame(event) {
+function toGame(event, seasonType) {
   const comp = event.competitions[0];
   const isBears = (c) => String(c.id) === TEAM_ID;
   const bears = comp.competitors.find(isBears);
   const opponent = comp.competitors.find((c) => !isBears(c));
   return {
+    id: event.id,
+    seasonType,
+    week: event.week && event.week.number,
     date: new Date(event.date),
-    status: (comp.status && comp.status.type) || {},
+    status: (comp.status || event.status || {}).type || {},
     us: points(bears),
     them: points(opponent),
     opponent: esc(opponent.team.displayName),
@@ -102,7 +163,7 @@ async function getGames(season) {
   const pages = await Promise.all([2, 3].map((t) => getJson(
     `${ESPN}/teams/${TEAM_ID}/schedule?season=${season}&seasontype=${t}`,
   )));
-  return pages.flatMap((p) => p.events || []).map(toGame);
+  return pages.flatMap(({ events = [] }, i) => events.map((e) => toGame(e, [2, 3][i])));
 }
 
 // This week's Bears games. The scoreboard shows a new final before the schedule does.
@@ -112,7 +173,7 @@ async function getScoreboardGames() {
     return events
       .filter((e) => e.season.type !== 1
         && e.competitions[0].competitors.some((c) => String(c.id) === TEAM_ID))
-      .map(toGame);
+      .map((e) => toGame(e, e.season.type));
   } catch (err) {
     console.error('Live scoreboard failed:', err);
     return [];
@@ -126,23 +187,59 @@ async function getLatest(now = new Date()) {
   const season = now.getUTCMonth() >= 7 ? now.getUTCFullYear() : now.getUTCFullYear() - 1;
   const [board, schedule] = await Promise.all([getScoreboardGames(), getGames(season)]);
   const live = board.find((g) => g.status.state === 'in');
-  // Scoreboard first: the sort is stable, so it wins when both have the same game.
-  let games = [...board, ...schedule];
-  if (!games.some(isFinal)) games = await getGames(season - 1);
-  const last = games.filter(isFinal).sort((a, b) => b.date - a.date)[0];
-  return { live, last };
+  // When both have the same game, keep only the scoreboard's final so the record counts it once.
+  const finals = board.filter(isFinal);
+  const seen = new Set(finals.map((g) => g.id));
+  let games = [...finals, ...schedule.filter((g) => isFinal(g) && !seen.has(g.id))];
+  if (!games.length) games = (await getGames(season - 1)).filter(isFinal);
+  const last = games.sort((a, b) => b.date - a.date)[0];
+  return { live, last, record: last && getRecord(games, last) };
 }
 
-function halftimeSpeech({ us, them, opponent }) {
+const isPlayoff = (g) => g.seasonType === 3;
+const roundName = (g) => (ROUNDS[g.week] || { name: 'the playoffs' }).name;
+
+// Regular season record, or the playoff record once the last game is a playoff game.
+function getRecord(games, last) {
+  const counted = games.filter((g) => g.seasonType === last.seasonType);
+  const wins = counted.filter((g) => g.us > g.them).length;
+  const losses = counted.filter((g) => g.us < g.them).length;
+  return { wins, losses, ties: counted.length - wins - losses };
+}
+
+function recordSpeech({ wins, losses, ties }) {
+  const record = `${wins} and ${losses}${ties ? ` and ${ties}` : ''}`;
+  return ` Their regular season record is ${record}.${wins > losses ? ` ${pick(WINNING_RECORD_LINES)}` : ''}`;
+}
+
+function playoffSpeech(day, { us, them, opponent, week }, { wins, losses }) {
+  const round = ROUNDS[week];
+  const start = `On ${day}, in ${roundName({ week })}, the Bears`;
+  const record = `${wins} and ${losses} in the playoffs.`;
+  if (us > them) {
+    const superBowl = week === SUPER_BOWL;
+    const cheer = soundTag('cheer.mp3');
+    return `${start} beat the ${opponent}, ${us} to ${them}. ${superBowl ? cheer + cheer : cheer} `
+      + `${round ? `${round.next} ` : ''}${pick(superBowl ? SUPER_BOWL_WIN_LINES : PLAYOFF_WIN_LINES)} They are ${record}`;
+  }
+  const lines = week === SUPER_BOWL ? SUPER_BOWL_LOSS_LINES : PLAYOFF_LOSS_LINES;
+  return `${start} lost to the ${opponent}, ${them} to ${us}. ${soundTag('sad-trombone.mp3')} `
+    + `Their season is over. ${pickSome(lines, PLAYOFF_LOSS_COUNT).join(' ')} They finished ${record}`;
+}
+
+function halftimeSpeech(game) {
+  const { us, them, opponent } = game;
+  const start = `It is halftime${isPlayoff(game) ? ` in ${roundName(game)}` : ''}, and the Bears are`;
   if (us < them) {
-    return `It is halftime, and the Bears are losing to the ${opponent}, ${them} to ${us}. `
-      + `${soundTag('sad-trombone.mp3')} ${pickSome(HALFTIME_LOSING_LINES, HALFTIME_LOSING_COUNT).join(' ')}`;
+    const lines = isPlayoff(game) ? PLAYOFF_HALFTIME_LOSING_LINES : HALFTIME_LOSING_LINES;
+    return `${start} losing to the ${opponent}, ${them} to ${us}. `
+      + `${soundTag('sad-trombone.mp3')} ${pickSome(lines, HALFTIME_LOSING_COUNT).join(' ')}`;
   }
   const state = us > them ? 'somehow beating' : 'tied with';
-  return `It is halftime, and the Bears are ${state} the ${opponent}, ${us} to ${them}. ${pick(HALFTIME_LINES)}`;
+  return `${start} ${state} the ${opponent}, ${us} to ${them}. ${pick(HALFTIME_LINES)}`;
 }
 
-function buildSpeech({ live, last }) {
+function buildSpeech({ live, last, record }) {
   if (live && live.status.name === 'STATUS_HALFTIME') return halftimeSpeech(live);
   const intro = live ? 'The Bears are playing right now, so here is their last final score. ' : '';
   if (!last) return `${intro}I could not find a finished Bears game.`;
@@ -152,15 +249,16 @@ function buildSpeech({ live, last }) {
     weekday: 'long', month: 'long', day: 'numeric', timeZone: TZ,
   });
 
+  if (isPlayoff(last)) return intro + playoffSpeech(day, last, record);
   if (us > them) {
     return `${intro}On ${day}, the Bears beat the ${opponent}, ${us} to ${them}. `
-      + `${soundTag('cheer.mp3')} ${pick(WIN_LINES)}`;
+      + `${soundTag('cheer.mp3')} ${pick(WIN_LINES)}${recordSpeech(record)}`;
   }
   if (us < them) {
     return `${intro}On ${day}, the Bears lost to the ${opponent}, ${them} to ${us}. `
-      + `${soundTag('sad-trombone.mp3')} ${pick(LOSS_LINES)}`;
+      + `${soundTag('sad-trombone.mp3')} ${pick(LOSS_LINES)}${recordSpeech(record)}`;
   }
-  return `${intro}On ${day}, the Bears tied the ${opponent}, ${us} to ${them}. ${pick(TIE_LINES)}`;
+  return `${intro}On ${day}, the Bears tied the ${opponent}, ${us} to ${them}. ${pick(TIE_LINES)}${recordSpeech(record)}`;
 }
 
 const isIntent = (h, ...names) => Alexa.getRequestType(h.requestEnvelope) === 'IntentRequest'
