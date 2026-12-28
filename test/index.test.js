@@ -30,11 +30,10 @@ test('win: score, then cheering, then victory line', async () => {
   assert.match(ssml(await intent('GetResultIntent')), /beat the Green Bay Packers, 31 to 7\. <audio src="[^"]*cheer\.mp3[^"]*"\/> Bear down!/);
 });
 
-test('tie: no sound', async () => {
+test('tie: crickets', async () => {
   feed.reply = regularSeason(game('2026-10-11T17:00Z', 7, 7));
   const speech = ssml(await launch());
-  assert.match(speech, /tied the Green Bay Packers, 7 to 7/);
-  assert.doesNotMatch(speech, /<audio/);
+  assert.match(speech, /tied the Green Bay Packers, 7 to 7\. <audio [^>]*crickets\.mp3/);
 });
 
 test('uses the latest final and ignores upcoming or unscored games', async () => {
@@ -261,6 +260,15 @@ test('bigger losses get more insults', async () => {
   assert.equal(await insults(20, 21), 'They need to learn how to play football.');
   assert.equal(await insults(7, 20), 'They need to learn how to play football. Somebody buy that team a copy of Football for Dummies.');
   assert.match(await insults(0, 21), /^That was not a game\. That was a crime scene\. They need .* Dummies\.$/);
+});
+
+test('worse scores get worse sounds, after the game and at halftime', async () => {
+  for (const [margin, sound] of [[9, 'sad-trombone'], [10, 'groan'], [20, 'groan'], [21, 'boo']]) {
+    feed.reply = regularSeason(game('2026-10-11T17:00Z', 3, 3 + margin));
+    assert.match(ssml(await launch()), new RegExp(`/${sound}\\.mp3"`));
+    feed.reply = withLive(scoreboard('3', String(3 + margin), 'STATUS_HALFTIME'));
+    assert.match(ssml(await launch()), new RegExp(`/${sound}\\.mp3"`));
+  }
 });
 
 test('rivals: a line for beating them, two for losing to Green Bay', async () => {

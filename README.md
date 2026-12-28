@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/dwightmulcahy/alexa-bears-game-report/actions/workflows/ci.yml/badge.svg)](https://github.com/dwightmulcahy/alexa-bears-game-report/actions/workflows/ci.yml)
 
-Alexa skill that announces the Chicago Bears' last final score, then plays cheering and a victory line after a win, or a sad trombone and an insult after a loss.
+Alexa skill that announces the Chicago Bears' last final score, then plays cheering and a victory line after a win. A loss gets an insult and a sound that fits the score: a sad trombone, a groan (10 or more points) or boos (21 or more). A tie gets crickets.
 
 > "Alexa, ask bears game report did the Bears win"
 
@@ -12,7 +12,7 @@ It roasts the worst numbers in the box score, adds more insults for bigger losse
 
 Playoff games name the round, use their own sayings and give the playoff record. A playoff loss gets three insults, and a Super Bowl win gets double cheering.
 
-Asked during halftime of a Bears game, it gives the halftime score and one insult, or a sad trombone and three insults if they are losing.
+Asked during halftime of a Bears game, it gives the halftime score and one insult, or a losing sound and three insults if they are losing.
 
 > "Alexa, ask bears game report for the halftime report"
 

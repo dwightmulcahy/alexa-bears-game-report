@@ -1,6 +1,8 @@
 // Checks that ESPN's live feed and the sounds still work the way the skill needs.
+const fs = require('node:fs');
+const path = require('node:path');
 const espn = require('../lambda/espn');
-const { skill } = require('../lambda/index');
+const { skill, SOUNDS } = require('../lambda/index');
 
 async function ask(request) {
   const { response } = await skill.invoke({
@@ -41,7 +43,10 @@ async function checkFeed() {
     const speech = await ask({ type: 'LaunchRequest' });
     console.log(speech);
     expect(/the Bears (are|beat|lost to|tied)/.test(speech), `Skill: unexpected reply: ${speech}`);
-    for (const [, url] of speech.matchAll(/<audio src="([^"]+)"/g)) {
+  });
+  await attempt('Sounds', async () => {
+    const files = fs.readdirSync(path.join(__dirname, '../sounds')).filter((f) => f.endsWith('.mp3'));
+    for (const url of files.map((f) => `${SOUNDS}/${f}`)) {
       const res = await fetch(url, { method: 'HEAD' });
       expect(res.ok, `Sound: HTTP ${res.status} for ${url}`);
     }

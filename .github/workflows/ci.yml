@@ -48,7 +48,7 @@ jobs:
         run: |
           coverage run --branch --include=sounds/generate.py sounds/generate.py
           coverage report -m --fail-under=100
-          test -s trombone.wav && test -s cheer.wav
+          for name in trombone cheer boo groan crickets; do test -s "$name.wav" || exit 1; done
 
   image:
     runs-on: ubuntu-latest

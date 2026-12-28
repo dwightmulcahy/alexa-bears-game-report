@@ -65,7 +65,9 @@ test('reports no finished game, and an unexpected reply', async () => {
 test('reports a missing sound', async () => {
   feed.reply = healthy();
   soundStatus = 404;
-  assert.match((await checkFeed())[0], /HTTP 404 .*cheer\.mp3/);
+  const problems = await checkFeed();
+  assert.equal(problems.length, 5);
+  assert.match(problems[0], /HTTP 404 .*boo\.mp3/);
 });
 
 test('feed down: fails the run', async () => {
