@@ -7,7 +7,7 @@ let zone;
 let request;
 beforeEach(() => {
   setup();
-  zone = { ok: true, json: async () => 'America/Costa_Rica' };
+  zone = { ok: true, json: async () => 'America/Los_Angeles' };
   mock.method(globalThis, 'fetch', async (url, options) => {
     request = { url, options };
     return zone;
@@ -31,7 +31,7 @@ const upcoming = (channels, homeAway = 'away', extra = {}) => {
 
 test('gives opponent, time in the time zone of the Echo, and channels', async () => {
   feed.reply = regularSeason(upcoming(['ESPN', 'ABC', 'NFL Net']));
-  assert.equal(await ask(), '<speak>The next Bears game is on the road against the Green Bay Packers, Sunday, January 3 at 12:00 PM. In the U.S., you can watch it on ESPN, ABC and NFL Network. Clear your schedule, and lower your expectations.</speak>');
+  assert.equal(await ask(), '<speak>The next Bears game is on the road against the Green Bay Packers, Sunday, January 3 at 10:00 AM. In the U.S., you can watch it on ESPN, ABC and NFL Network. Clear your schedule, and lower your expectations.</speak>');
   assert.equal(request.url, 'https://api.amazonalexa.com/v2/devices/echo/settings/System.timeZone');
   assert.equal(request.options.headers.Authorization, 'Bearer token');
 });
