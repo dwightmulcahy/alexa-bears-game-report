@@ -12,8 +12,6 @@ It roasts the worst numbers in the box score, adds more insults for bigger losse
 
 Playoff games name the round, use their own sayings and give the playoff record. A playoff loss gets three insults, and a Super Bowl win gets double cheering.
 
-Ask "for a prediction" to hear ESPN's win probability for the next game, followed by a much worse forecast. For a pregame routine, use the Custom action `ask bears game report for a prediction`.
-
 Asked during halftime of a Bears game, it gives the halftime score and one insult, or a sad trombone and three insults if they are losing.
 
 > "Alexa, ask bears game report for the halftime report"
@@ -31,6 +29,8 @@ Alexa skills cannot start talking on their own, so use a routine to open this on
 2. Set Hear Alexa From to the Echo that should speak.
 
 The wait gives ESPN's feed time to update. Adjust it if the report comes too early or too late.
+
+Ask "for a prediction" to hear ESPN's win probability for the next game, followed by a much worse forecast. For a pregame routine, use the Custom action `ask bears game report for a prediction`.
 
 ## Install
 
