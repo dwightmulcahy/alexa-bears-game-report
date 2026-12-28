@@ -8,6 +8,8 @@ Alexa skill that announces the Chicago Bears' last final score, then plays cheer
 
 After a final it also gives the regular season record, plus a backhanded compliment if it is a winning one.
 
+Ask "when do the Bears play next" or "what channel is the Bears game on" for the opponent, kickoff in your Echo's time zone, and U.S. channels.
+
 It roasts the worst numbers in the box score, adds more insults for bigger losses, and has extra lines for the Packers, Vikings and Lions. It avoids recent sayings until it restarts.
 
 Playoff games name the round, use their own sayings and give the playoff record. A playoff loss gets three insults, and a Super Bowl win gets double cheering.
