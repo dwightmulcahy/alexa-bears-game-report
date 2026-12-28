@@ -4,10 +4,15 @@ const { pick, pickSome } = require('./picker');
 const lines = require('./sayings');
 
 // Public HTTPS copy of sounds/, pinned to a commit. Change the commit after replacing a sound.
-const SOUNDS = 'https://cdn.jsdelivr.net/gh/dwightmulcahy/alexa-bears-game-report@3c4aeff9f866b91133446394e590885411a96093/sounds';
+const SOUNDS = 'https://cdn.jsdelivr.net/gh/dwightmulcahy/alexa-bears-game-report@aad6b535c3aa251271722c85ebef5950ea421b2f/sounds';
 const TZ = 'America/Chicago';
 
 const soundTag = (file) => `<audio src="${SOUNDS}/${file}"/>`;
+// The worse the score, the worse the sound.
+function losingSound({ us, them }) {
+  if (them - us >= lines.BLOWOUT) return soundTag('boo.mp3');
+  return them - us >= 10 ? soundTag('groan.mp3') : soundTag('sad-trombone.mp3');
+}
 const isPlayoff = (g) => g.seasonType === 3;
 const isHalftime = (g) => g.status.name === 'STATUS_HALFTIME';
 const roundName = (g) => (lines.ROUNDS[g.week] || { name: 'the playoffs' }).name;
@@ -44,7 +49,7 @@ function halftimeSpeech(game, stats) {
     const insults = isPlayoff(game) ? lines.PLAYOFF_HALFTIME_LOSING_LINES : lines.HALFTIME_LOSING_LINES;
     return [
       `${start} losing to the ${opponent}, ${them} to ${us}.`,
-      soundTag('sad-trombone.mp3'),
+      losingSound(game),
       ...pickSome(insults, lines.HALFTIME_LOSING_COUNT),
       ...statLine(stats, true),
     ];
@@ -104,7 +109,7 @@ function finalSpeech(game, record, stats) {
   if (us < them) {
     return [
       `${start} lost to the ${opponent}, ${them} to ${us}.`,
-      soundTag('sad-trombone.mp3'),
+      losingSound(game),
       ...lossLines(game),
       ...rivalLines(game),
       ...statLine(stats),
@@ -113,6 +118,7 @@ function finalSpeech(game, record, stats) {
   }
   return [
     `${start} tied the ${opponent}, ${us} to ${them}.`,
+    soundTag('crickets.mp3'),
     pick(lines.TIE_LINES),
     ...statLine(stats),
     ...recordSpeech(record),
@@ -176,3 +182,4 @@ const builder = Alexa.SkillBuilders.custom()
 
 exports.handler = builder.lambda(); // AWS Lambda
 exports.skill = builder.create(); // server/index.js
+exports.SOUNDS = SOUNDS; // scripts/check-feed.js
