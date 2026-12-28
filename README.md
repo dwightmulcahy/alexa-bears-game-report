@@ -26,7 +26,21 @@ The wait gives ESPN's feed time to update. Adjust it if the report comes too ear
 
 ## Install
 
-Alexa-hosted skills closed to new projects on December 8, 2026, so the code runs in your own AWS Lambda function.
+Alexa-hosted skills closed to new projects on December 8, 2026, so host the code yourself, with Docker or on AWS Lambda.
+
+### Docker with a Cloudflare Tunnel
+
+1. Alexa developer console: create a skill with English (US), Other, Custom, Provision your own, Start from Scratch. Copy its Skill ID.
+2. Put the Skill ID in `docker-compose.yml` and start it. On a QNAP NAS, paste the file into Container Station, Create Application.
+3. Open `http://<host>:8585/health` on your network. It should say `ok`.
+4. Cloudflare: add a published application route to your tunnel, for example `bears.example.com` to `http://<host>:8585`. Do not put Cloudflare Access in front of it.
+5. Alexa console, Build, Endpoint: choose HTTPS, enter `https://bears.example.com/` as Default Region, choose the sub-domain (wildcard certificate) option, and save.
+6. Alexa console, Build, JSON Editor: paste `skill-package/interactionModels/custom/en-US.json`, save, and build.
+7. Alexa console, Test: set the skill to Development.
+
+If Alexa gets no response, look in Cloudflare Security Events: Bot Fight Mode can block Alexa. The server only accepts requests signed by Amazon for your Skill ID. To update, pull the `latest` image and recreate the container.
+
+### AWS Lambda
 
 1. Run `npm ci && npm run package` to build `lambda.zip`.
 2. Alexa developer console: create a skill with English (US), Other, Custom, Provision your own, Start from Scratch. Copy its Skill ID.

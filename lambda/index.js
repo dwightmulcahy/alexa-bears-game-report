@@ -204,7 +204,11 @@ const ErrorHandler = {
   },
 };
 
-exports.handler = Alexa.SkillBuilders.custom()
+const builder = Alexa.SkillBuilders.custom()
   .addRequestHandlers(ResultHandler, HelpHandler, StopHandler, SessionEndedHandler)
   .addErrorHandlers(ErrorHandler)
-  .lambda();
+  // Rejects other skills' requests when set. On Lambda, the trigger checks this instead.
+  .withSkillId(process.env.SKILL_ID);
+
+exports.handler = builder.lambda(); // AWS Lambda
+exports.skill = builder.create(); // server/index.js

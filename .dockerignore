@@ -1,0 +1,5 @@
+**
+!lambda/index.js
+!lambda/package*.json
+!server/index.js
+!server/package*.json
