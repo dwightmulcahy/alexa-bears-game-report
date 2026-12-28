@@ -8,6 +8,8 @@ Alexa skill that announces the Chicago Bears' last final score, then plays cheer
 
 After a final it also gives the regular season record, plus a backhanded compliment if it is a winning one.
 
+It roasts the worst numbers in the box score, adds more insults for bigger losses, and has extra lines for the Packers, Vikings and Lions. It avoids recent sayings until it restarts.
+
 Playoff games name the round, use their own sayings and give the playoff record. A playoff loss gets three insults, and a Super Bowl win gets double cheering.
 
 Asked during halftime of a Bears game, it gives the halftime score and one insult, or a sad trombone and three insults if they are losing.
@@ -70,7 +72,7 @@ If Alexa gets no response, look in Cloudflare Security Events: Bot Fight Mode ca
 
 ## Edit
 
-- Sayings: `WIN_LINES`, `LOSS_LINES`, `WINNING_RECORD_LINES`, the `PLAYOFF_` and `SUPER_BOWL_` lists, `HALFTIME_LINES` and `HALFTIME_LOSING_LINES` in `lambda/index.js`.
+- Sayings: `lambda/sayings.js`. `STAT_LINES` are roasts from the box score, and `RIVALS` holds the Packers, Vikings and Lions lines.
 - Sounds: MP3, 48 kbps, 24 kHz, same filenames. `sounds/generate.py` (needs numpy) writes the source WAV files. After pushing a new sound, update the commit in `SOUNDS` in `lambda/index.js`.
 
 ## Test
@@ -80,4 +82,8 @@ npm ci
 npm run coverage
 ```
 
-CI runs the same command on every pull request and push to `main`, and fails below 100% coverage. Tests use simulated scores. Live scores come from ESPN's unofficial feed, which can change without notice. Not affiliated with the Chicago Bears, the NFL or ESPN.
+CI runs the same command on every pull request and push to `main`, and fails below 100% coverage. Tests use simulated scores. Live scores come from ESPN's unofficial feed, which can change without notice. 
+
+The Feed check workflow runs the skill against the live feed every day and opens a GitHub issue if something breaks. Run it yourself with `npm run check-feed`. GitHub pauses scheduled workflows after 60 days without repository activity.
+
+Not affiliated with the Chicago Bears, the NFL or ESPN.
