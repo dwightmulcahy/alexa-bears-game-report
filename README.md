@@ -8,6 +8,8 @@ Alexa skill that announces the Chicago Bears' last final score, then plays cheer
 
 After a final it also gives the regular season record, plus a backhanded compliment if it is a winning one.
 
+Playoff games name the round, use their own sayings and give the playoff record. A playoff loss gets three insults, and a Super Bowl win gets double cheering.
+
 Asked during halftime of a Bears game, it gives the halftime score and one insult, or a sad trombone and three insults if they are losing.
 
 > "Alexa, ask bears game report for the halftime report"
@@ -30,9 +32,22 @@ The wait gives ESPN's feed time to update. Adjust it if the report comes too ear
 
 Alexa-hosted skills closed to new projects on December 8, 2026, so host the code yourself, with Docker or on AWS Lambda.
 
+### Register the skill and get its ID
+
+Both hosting options need a Skill ID. You do not have to publish the skill or pay for a developer account.
+
+1. Sign in at <https://developer.amazon.com/alexa/console/ask> with the same Amazon account as your Echo. The first time, accept the developer registration form.
+2. Click **Create Skill**.
+3. Enter the name `Bears Game Report`, choose **English (US)** as the primary locale, and click **Next**.
+4. Choose **Other** as the type of experience, **Custom** as the model, and **Provision your own** as the hosting service. Click **Next**.
+5. Choose the **Start from Scratch** template, click **Next**, then **Create Skill**. Wait for the build to finish.
+6. Go back to the [skill list](https://developer.amazon.com/alexa/console/ask) and click **Copy Skill ID** under the skill's name.
+
+The ID looks like `amzn1.ask.skill.12345678-abcd-1234-abcd-1234567890ab`. Use the whole value, including `amzn1.ask.skill.`. It stays the same when you edit or rebuild the skill. Deleting the skill and creating it again gives a new ID.
+
 ### Docker with a Cloudflare Tunnel
 
-1. Alexa developer console: create a skill with English (US), Other, Custom, Provision your own, Start from Scratch. Copy its Skill ID.
+1. [Register the skill](#register-the-skill-and-get-its-id) and copy its Skill ID.
 2. Put the Skill ID in `docker-compose.yml` and start it. On a QNAP NAS, paste the file into Container Station, Create Application.
 3. Open `http://<host>:8585/health` on your network. It should say `ok`.
 4. Cloudflare: add a published application route to your tunnel, for example `bears.example.com` to `http://<host>:8585`. Do not put Cloudflare Access in front of it.
@@ -45,7 +60,7 @@ If Alexa gets no response, look in Cloudflare Security Events: Bot Fight Mode ca
 ### AWS Lambda
 
 1. Run `npm ci && npm run package` to build `lambda.zip`.
-2. Alexa developer console: create a skill with English (US), Other, Custom, Provision your own, Start from Scratch. Copy its Skill ID.
+2. [Register the skill](#register-the-skill-and-get-its-id) and copy its Skill ID.
 3. AWS Lambda console, region us-east-1: create a Node.js 24.x function, then upload `lambda.zip`.
 4. Lambda, Configuration, General configuration: set the timeout to 10 seconds and memory to 512 MB. The default 3 seconds is too short.
 5. Lambda, Add trigger: Alexa, Alexa Skills Kit, and paste the Skill ID. Copy the function ARN.
@@ -55,7 +70,7 @@ If Alexa gets no response, look in Cloudflare Security Events: Bot Fight Mode ca
 
 ## Edit
 
-- Sayings: `WIN_LINES`, `LOSS_LINES`, `WINNING_RECORD_LINES`, `HALFTIME_LINES` and `HALFTIME_LOSING_LINES` in `lambda/index.js`.
+- Sayings: `WIN_LINES`, `LOSS_LINES`, `WINNING_RECORD_LINES`, the `PLAYOFF_` and `SUPER_BOWL_` lists, `HALFTIME_LINES` and `HALFTIME_LOSING_LINES` in `lambda/index.js`.
 - Sounds: MP3, 48 kbps, 24 kHz, same filenames. `sounds/generate.py` (needs numpy) writes the source WAV files. After pushing a new sound, update the commit in `SOUNDS` in `lambda/index.js`.
 
 ## Test
