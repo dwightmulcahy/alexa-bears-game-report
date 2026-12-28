@@ -6,6 +6,8 @@ Alexa skill that announces the Chicago Bears' last final score, then plays cheer
 
 > "Alexa, ask bears game report did the Bears win"
 
+After a final it also gives the regular season record, plus a backhanded compliment if it is a winning one.
+
 Asked during halftime of a Bears game, it gives the halftime score and one insult, or a sad trombone and three insults if they are losing.
 
 > "Alexa, ask bears game report for the halftime report"
@@ -53,7 +55,7 @@ If Alexa gets no response, look in Cloudflare Security Events: Bot Fight Mode ca
 
 ## Edit
 
-- Sayings: `WIN_LINES`, `LOSS_LINES`, `HALFTIME_LINES` and `HALFTIME_LOSING_LINES` in `lambda/index.js`.
+- Sayings: `WIN_LINES`, `LOSS_LINES`, `WINNING_RECORD_LINES`, `HALFTIME_LINES` and `HALFTIME_LOSING_LINES` in `lambda/index.js`.
 - Sounds: MP3, 48 kbps, 24 kHz, same filenames. `sounds/generate.py` (needs numpy) writes the source WAV files. After pushing a new sound, update the commit in `SOUNDS` in `lambda/index.js`.
 
 ## Test

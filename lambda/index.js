@@ -28,6 +28,18 @@ const LOSS_LINES = [
 ];
 const TIE_LINES = ['A tie. They could not even lose properly.'];
 
+// Backhanded compliments, added after the season record when it is a winning one.
+const WINNING_RECORD_LINES = [
+  'Even Ditka would not believe it.',
+  'They still suck, but now they suck with a winning record.',
+  'That is almost impressive, for the Bears.',
+  'Nobody is more surprised than the Bears.',
+  'Amazing what happens when the other teams show up even worse.',
+  'They suck a lot less than usual. Somebody write that down.',
+  'Clearly, the schedule maker felt sorry for them.',
+  'Enjoy it now. They are still the Bears.',
+];
+
 // Halftime while leading or tied: one insult.
 const HALFTIME_LINES = [
   'Do not get excited. They still have a whole half to ruin this.',
@@ -83,12 +95,14 @@ function getJson(url) {
 // The schedule gives scores as { value: 7 }, the scoreboard as '7'. No score yet gives NaN.
 const points = ({ score }) => Number(score && typeof score === 'object' ? score.value : score);
 
-function toGame(event) {
+function toGame(event, seasonType) {
   const comp = event.competitions[0];
   const isBears = (c) => String(c.id) === TEAM_ID;
   const bears = comp.competitors.find(isBears);
   const opponent = comp.competitors.find((c) => !isBears(c));
   return {
+    id: event.id,
+    seasonType,
     date: new Date(event.date),
     status: (comp.status && comp.status.type) || {},
     us: points(bears),
@@ -102,7 +116,7 @@ async function getGames(season) {
   const pages = await Promise.all([2, 3].map((t) => getJson(
     `${ESPN}/teams/${TEAM_ID}/schedule?season=${season}&seasontype=${t}`,
   )));
-  return pages.flatMap((p) => p.events || []).map(toGame);
+  return pages.flatMap(({ events = [] }, i) => events.map((e) => toGame(e, [2, 3][i])));
 }
 
 // This week's Bears games. The scoreboard shows a new final before the schedule does.
@@ -112,7 +126,7 @@ async function getScoreboardGames() {
     return events
       .filter((e) => e.season.type !== 1
         && e.competitions[0].competitors.some((c) => String(c.id) === TEAM_ID))
-      .map(toGame);
+      .map((e) => toGame(e, e.season.type));
   } catch (err) {
     console.error('Live scoreboard failed:', err);
     return [];
@@ -126,11 +140,27 @@ async function getLatest(now = new Date()) {
   const season = now.getUTCMonth() >= 7 ? now.getUTCFullYear() : now.getUTCFullYear() - 1;
   const [board, schedule] = await Promise.all([getScoreboardGames(), getGames(season)]);
   const live = board.find((g) => g.status.state === 'in');
-  // Scoreboard first: the sort is stable, so it wins when both have the same game.
-  let games = [...board, ...schedule];
-  if (!games.some(isFinal)) games = await getGames(season - 1);
-  const last = games.filter(isFinal).sort((a, b) => b.date - a.date)[0];
-  return { live, last };
+  // When both have the same game, keep only the scoreboard's final so the record counts it once.
+  const finals = board.filter(isFinal);
+  const seen = new Set(finals.map((g) => g.id));
+  let games = [...finals, ...schedule.filter((g) => isFinal(g) && !seen.has(g.id))];
+  if (!games.length) games = (await getGames(season - 1)).filter(isFinal);
+  const last = games.sort((a, b) => b.date - a.date)[0];
+  return { live, last, record: getRecord(games) };
+}
+
+// Regular season only, like the official standings.
+function getRecord(games) {
+  const regular = games.filter((g) => g.seasonType === 2);
+  const wins = regular.filter((g) => g.us > g.them).length;
+  const losses = regular.filter((g) => g.us < g.them).length;
+  return { wins, losses, ties: regular.length - wins - losses };
+}
+
+function recordSpeech({ wins, losses, ties }) {
+  if (!wins && !losses && !ties) return '';
+  const record = `${wins} and ${losses}${ties ? ` and ${ties}` : ''}`;
+  return ` Their regular season record is ${record}.${wins > losses ? ` ${pick(WINNING_RECORD_LINES)}` : ''}`;
 }
 
 function halftimeSpeech({ us, them, opponent }) {
@@ -142,7 +172,7 @@ function halftimeSpeech({ us, them, opponent }) {
   return `It is halftime, and the Bears are ${state} the ${opponent}, ${us} to ${them}. ${pick(HALFTIME_LINES)}`;
 }
 
-function buildSpeech({ live, last }) {
+function buildSpeech({ live, last, record }) {
   if (live && live.status.name === 'STATUS_HALFTIME') return halftimeSpeech(live);
   const intro = live ? 'The Bears are playing right now, so here is their last final score. ' : '';
   if (!last) return `${intro}I could not find a finished Bears game.`;
@@ -154,13 +184,13 @@ function buildSpeech({ live, last }) {
 
   if (us > them) {
     return `${intro}On ${day}, the Bears beat the ${opponent}, ${us} to ${them}. `
-      + `${soundTag('cheer.mp3')} ${pick(WIN_LINES)}`;
+      + `${soundTag('cheer.mp3')} ${pick(WIN_LINES)}${recordSpeech(record)}`;
   }
   if (us < them) {
     return `${intro}On ${day}, the Bears lost to the ${opponent}, ${them} to ${us}. `
-      + `${soundTag('sad-trombone.mp3')} ${pick(LOSS_LINES)}`;
+      + `${soundTag('sad-trombone.mp3')} ${pick(LOSS_LINES)}${recordSpeech(record)}`;
   }
-  return `${intro}On ${day}, the Bears tied the ${opponent}, ${us} to ${them}. ${pick(TIE_LINES)}`;
+  return `${intro}On ${day}, the Bears tied the ${opponent}, ${us} to ${them}. ${pick(TIE_LINES)}${recordSpeech(record)}`;
 }
 
 const isIntent = (h, ...names) => Alexa.getRequestType(h.requestEnvelope) === 'IntentRequest'
