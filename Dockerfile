@@ -10,7 +10,7 @@ LABEL org.opencontainers.image.source=https://github.com/dwightmulcahy/alexa-bea
 ENV NODE_ENV=production PORT=3000
 WORKDIR /app
 COPY --from=deps /app ./
-COPY lambda/index.js lambda/
+COPY lambda/*.js lambda/
 COPY server/index.js server/
 USER node
 EXPOSE 3000

@@ -4,8 +4,9 @@
   "scripts": {
     "postinstall": "npm ci --prefix lambda && npm ci --prefix server",
     "test": "node --test test/*.test.js",
-    "coverage": "c8 --100 --all --include 'lambda/*.js' --include 'server/*.js' --reporter text --reporter lcov npm test",
-    "package": "npm ci --omit=dev --prefix lambda && rm -f lambda.zip && cd lambda && zip -qr ../lambda.zip index.js package.json node_modules"
+    "coverage": "c8 --100 --all --include 'lambda/*.js' --include 'server/*.js' --include 'scripts/*.js' --reporter text --reporter lcov npm test",
+    "check-feed": "node scripts/check-feed.js",
+    "package": "npm ci --omit=dev --prefix lambda && rm -f lambda.zip && cd lambda && zip -qr ../lambda.zip *.js package.json node_modules"
   },
   "devDependencies": {
     "c8": "^10.1.3"
