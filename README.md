@@ -34,6 +34,8 @@ Alexa skills cannot start talking on their own, so use a routine to open this on
 
 The wait gives ESPN's feed time to update. Adjust it if the report comes too early or too late.
 
+Ask "for a prediction" to hear ESPN's win probability for the next game, followed by a much worse forecast. For a pregame routine, use the Custom action `ask bears game report for a prediction`.
+
 ## Install
 
 Alexa-hosted skills closed to new projects on December 8, 2026, so host the code yourself, with Docker or on AWS Lambda.

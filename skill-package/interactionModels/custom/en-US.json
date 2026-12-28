@@ -48,6 +48,21 @@
           ]
         },
         { "name": "AMAZON.HelpIntent", "samples": [] },
+        {
+          "name": "PredictionIntent",
+          "slots": [],
+          "samples": [
+            "for a prediction",
+            "for the prediction",
+            "for your prediction",
+            "who is going to win",
+            "who will win",
+            "will the bears win",
+            "will the bears lose",
+            "are the bears going to win",
+            "are the bears going to lose"
+          ]
+        },
         { "name": "AMAZON.StopIntent", "samples": [] },
         { "name": "AMAZON.CancelIntent", "samples": [] },
         { "name": "AMAZON.FallbackIntent", "samples": [] },
