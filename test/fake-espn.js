@@ -16,7 +16,7 @@ function setup() {
   mock.method(https, 'get', (url, options, onResponse) => {
     feed.urls.push(url);
     const req = new EventEmitter();
-    const { events, status = 200, body, fail } = feed.reply(url);
+    const { events, status = 200, body, fail } = url.includes('/standings') ? feed.standings : feed.reply(url);
     setImmediate(() => {
       if (fail === 'timeout') {
         req.emit('error', new Error(options.signal ? 'timed out' : 'no timeout was set'));
@@ -84,6 +84,33 @@ const boxscore = (bears = {}, them = {}) => {
 };
 const withStats = (stats, reply) => (url) => (url.includes('/summary?event=') ? stats : reply(url));
 
+// Standings for two divisions, with the Bears' seed and clincher as given.
+const standings = ({ seed, clincher }) => {
+  const entry = (id, displayName, wins, losses, ties, playoffSeed, clinched) => ({
+    team: { id, displayName },
+    stats: Object.entries({ wins, losses, ties, playoffSeed }).map(([name, value]) => ({ name, value }))
+      .concat(clinched ? [{ name: 'clincher', displayValue: clinched }] : []),
+  });
+  const division = (...entries) => ({ standings: { entries } });
+  return {
+    body: JSON.stringify({
+      children: [
+        { children: [division(entry('2', 'Buffalo Bills', 11, 4, 0, 1))] },
+        {
+          children: [division(
+            entry('16', 'Minnesota Vikings', 4, 11, 0, 15),
+            entry('3', 'Chicago Bears', 12, 3, 0, seed, clincher),
+            entry('8', 'Detroit Lions', 10, 5, 0, 5),
+            entry('9', 'Green Bay Packers', 8, 6, 1, 8),
+          )],
+        },
+      ],
+    }),
+  };
+};
+feed.standings = standings({ seed: 2 });
+
 module.exports = {
+  standings,
   feed, setup, teardown, game, versus, regularSeason, scoreboard, withLive, boxscore, withStats,
 };

@@ -12,6 +12,8 @@ Ask "when do the Bears play next" or "what channel is the Bears game on" for the
 
 It roasts the worst numbers in the box score, adds more insults for bigger losses, and has extra lines for the Packers, Vikings and Lions. It avoids recent sayings until it restarts.
 
+Ask "for the standings" or "what place are the Bears in" for the NFC North and the Bears' playoff seed.
+
 Playoff games name the round, use their own sayings and give the playoff record. A playoff loss gets three insults, and a Super Bowl win gets double cheering.
 
 Asked during halftime of a Bears game, it gives the halftime score and one insult, or a losing sound and three insults if they are losing.
