@@ -1,5 +1,6 @@
 const Alexa = require('ask-sdk-core');
 const { getLatest, getStats } = require('./espn');
+const { liveSpeech } = require('./live');
 const { pick, pickSome } = require('./picker');
 const lines = require('./sayings');
 
@@ -122,9 +123,9 @@ function finalSpeech(game, record, stats) {
 async function report() {
   const { live, last, record } = await getLatest();
   if (live && isHalftime(live)) return halftimeSpeech(live, await getStats(live.id)).join(' ');
-  const intro = live ? ['The Bears are playing right now, so here is their last final score.'] : [];
-  if (!last) return [...intro, 'I could not find a finished Bears game.'].join(' ');
-  return [...intro, ...finalSpeech(last, record, await getStats(last.id))].join(' ');
+  if (live) return liveSpeech(live);
+  if (!last) return 'I could not find a finished Bears game.';
+  return finalSpeech(last, record, await getStats(last.id)).join(' ');
 }
 
 const isIntent = (h, ...names) => Alexa.getRequestType(h.requestEnvelope) === 'IntentRequest'

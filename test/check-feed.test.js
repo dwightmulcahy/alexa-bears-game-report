@@ -19,7 +19,7 @@ afterEach(() => {
   process.exitCode = undefined;
 });
 
-const board = () => scoreboard('9', '17', 'STATUS_IN_PROGRESS');
+const board = () => scoreboard('9', '17', 'STATUS_SCHEDULED', { state: 'pre' });
 const healthy = (live = board(), stats = boxscore()) => withStats(stats, withLive(live, game('2026-10-11T17:00Z', 31, 7)));
 
 test('healthy feed: no problems', async () => {

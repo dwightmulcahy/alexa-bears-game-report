@@ -37,12 +37,15 @@ function toGame(event, seasonType) {
   const isBears = (c) => String(c.id) === TEAM_ID;
   const bears = comp.competitors.find(isBears);
   const opponent = comp.competitors.find((c) => !isBears(c));
+  const status = comp.status || event.status || {};
   return {
     id: event.id,
     seasonType,
     week: event.week && event.week.number,
     date: new Date(event.date),
-    status: (comp.status || event.status || {}).type || {},
+    status: status.type || {},
+    period: status.period,
+    clock: status.displayClock,
     us: points(bears),
     them: points(opponent),
     opponent: esc(opponent.team.displayName),

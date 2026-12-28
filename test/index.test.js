@@ -51,9 +51,13 @@ test('uses the latest final and ignores upcoming or unscored games', async () =>
   assert.match(ssml(await launch()), /October 11, the Bears beat/);
 });
 
-test('says so when a game is in progress', async () => {
-  feed.reply = withLive(scoreboard('0', '3', 'STATUS_IN_PROGRESS'), game('2026-10-11T17:00Z', 31, 7));
-  assert.match(ssml(await launch()), /playing right now.*October 11, the Bears beat/);
+test('gives the live score when a game is in progress', async () => {
+  const board = scoreboard('0', '3', 'STATUS_IN_PROGRESS');
+  Object.assign(board.events[1].competitions[0].status, { period: 2, displayClock: '3:20' });
+  feed.reply = withLive(board, game('2026-10-11T17:00Z', 31, 7));
+  const speech = ssml(await launch());
+  assert.match(speech, /losing to the Green Bay Packers, 3 to 0, with 3 minutes and 20 seconds left in the second quarter/);
+  assert.doesNotMatch(speech, /October 11/);
 });
 
 test('uses a new final from the scoreboard before the schedule has it', async () => {
@@ -65,7 +69,7 @@ test('uses a new final from the scoreboard before the schedule has it', async ()
   const speech = ssml(await launch());
   assert.match(speech, /October 19, the Bears lost to the Green Bay Packers, 17 to 9/);
   assert.match(speech, /record is 1 and 1\.<\/speak>/);
-  assert.doesNotMatch(speech, /playing right now/);
+  assert.doesNotMatch(speech, /losing/);
 });
 
 test('ignores preseason games on the scoreboard', async () => {
