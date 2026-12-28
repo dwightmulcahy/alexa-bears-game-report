@@ -2,6 +2,8 @@
 const espn = require('../lambda/espn');
 const { skill } = require('../lambda/index');
 
+const model = require('../skill-package/interactionModels/custom/en-US.json');
+
 async function ask(request) {
   const { response } = await skill.invoke({
     version: '1.0',
@@ -46,6 +48,14 @@ async function checkFeed() {
       expect(res.ok, `Sound: HTTP ${res.status} for ${url}`);
     }
   });
+  const { intents } = model.interactionModel.languageModel;
+  for (const { name } of intents.filter((i) => !i.name.startsWith('AMAZON.') && i.name !== 'GetResultIntent')) {
+    await attempt(name, async () => {
+      const speech = await ask({ type: 'IntentRequest', intent: { name } });
+      console.log(speech);
+      expect(!/could not reach|undefined|NaN/.test(speech), `${name}: unexpected reply: ${speech}`);
+    });
+  }
   return problems;
 }
 

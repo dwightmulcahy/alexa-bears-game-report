@@ -28,6 +28,19 @@
         },
         { "name": "AMAZON.HelpIntent", "samples": [] },
         { "name": "AMAZON.StopIntent", "samples": [] },
+        {
+          "name": "StandingsIntent",
+          "slots": [],
+          "samples": [
+            "for the standings",
+            "what are the standings",
+            "what place are the bears in",
+            "are the bears in first place",
+            "are the bears in the playoffs",
+            "are the bears going to make the playoffs",
+            "how is the division looking"
+          ]
+        },
         { "name": "AMAZON.CancelIntent", "samples": [] },
         { "name": "AMAZON.FallbackIntent", "samples": [] },
         { "name": "AMAZON.NavigateHomeIntent", "samples": [] }
