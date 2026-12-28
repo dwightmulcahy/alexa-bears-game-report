@@ -52,10 +52,14 @@ function toGame(event, seasonType) {
 
 // Regular season (2) and playoffs (3) for one season; preseason is ignored.
 async function getGames(season) {
+  return (await getEvents(season)).map(({ event, seasonType }) => toGame(event, seasonType));
+}
+
+async function getEvents(season) {
   const pages = await Promise.all([2, 3].map((t) => getJson(
     `${ESPN}/teams/${TEAM_ID}/schedule?season=${season}&seasontype=${t}`,
   )));
-  return pages.flatMap(({ events = [] }, i) => events.map((e) => toGame(e, [2, 3][i])));
+  return pages.flatMap(({ events = [] }, i) => events.map((event) => ({ event, seasonType: [2, 3][i] })));
 }
 
 // This week's Bears games. The scoreboard shows a new final before the schedule does.
@@ -126,6 +130,37 @@ async function getStats(id) {
   }
 }
 
+const HOUR = 60 * 60 * 1000;
+
+// The game being played now, if any, and the next one after it.
+async function getUpcoming(now = new Date()) {
+  const season = now.getUTCMonth() >= 7 ? now.getUTCFullYear() : now.getUTCFullYear() - 1;
+  const find = async (year) => {
+    const games = (await getEvents(year))
+      .map(({ event, seasonType }) => ({ ...toGame(event, seasonType), ...getDetails(event) }))
+      .filter((g) => !g.status.completed)
+      .sort((a, b) => a.date - b.date);
+    return {
+      live: games.find((g) => g.date <= now && now - g.date < 5 * HOUR),
+      next: games.find((g) => g.date > now),
+    };
+  };
+  const found = await find(season);
+  // In the offseason, next season's schedule comes out in May.
+  return found.live || found.next ? found : find(season + 1);
+}
+
+function getDetails(event) {
+  const comp = event.competitions[0];
+  // The schedule has { media: { shortName } } for each channel, the scoreboard { names: [] }.
+  const channels = (comp.broadcasts || []).flatMap((b) => (b.media ? [b.media.shortName] : b.names));
+  return {
+    channels: [...new Set(channels)].map(esc),
+    home: comp.competitors.find((c) => String(c.id) === TEAM_ID).homeAway === 'home',
+    timeSet: event.timeValid !== false && comp.timeValid !== false,
+  };
+}
+
 module.exports = {
-  ESPN, TEAM_ID, getJson, getLatest, getStats,
+  ESPN, TEAM_ID, getJson, getLatest, getStats, getUpcoming,
 };

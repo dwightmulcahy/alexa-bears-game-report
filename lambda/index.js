@@ -1,3 +1,4 @@
+const fs = require('fs');
 const Alexa = require('ask-sdk-core');
 const { getLatest, getStats } = require('./espn');
 const { pick, pickSome } = require('./picker');
@@ -174,8 +175,12 @@ const ErrorHandler = {
   },
 };
 
+const features = fs.readdirSync(__dirname)
+  .filter((file) => file.startsWith('feature-'))
+  .map((file) => require(`./${file}`));
+
 const builder = Alexa.SkillBuilders.custom()
-  .addRequestHandlers(ResultHandler, HelpHandler, StopHandler, SessionEndedHandler)
+  .addRequestHandlers(ResultHandler, ...features, HelpHandler, StopHandler, SessionEndedHandler)
   .addErrorHandlers(ErrorHandler)
   // Rejects other skills' requests when set. On Lambda, the trigger checks this instead.
   .withSkillId(process.env.SKILL_ID);

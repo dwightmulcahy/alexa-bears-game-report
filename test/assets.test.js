@@ -5,7 +5,8 @@ const path = require('node:path');
 
 const root = path.join(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(root, file));
-const source = read('lambda/index.js').toString();
+const source = fs.readdirSync(path.join(root, 'lambda')).filter((file) => file.endsWith('.js'))
+  .map((file) => read(`lambda/${file}`)).join('\n');
 
 test('every intent in the voice model has a handler', () => {
   const { languageModel } = JSON.parse(read('skill-package/interactionModels/custom/en-US.json')).interactionModel;

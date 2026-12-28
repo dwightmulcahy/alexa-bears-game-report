@@ -26,6 +26,22 @@
             "how are the bears doing"
           ]
         },
+        {
+          "name": "NextGameIntent",
+          "slots": [],
+          "samples": [
+            "when do the bears play next",
+            "when do the bears play",
+            "when is the next bears game",
+            "when is the next game",
+            "for the next game",
+            "who do the bears play next",
+            "who are the bears playing next",
+            "what channel is the bears game on",
+            "what channel are the bears on",
+            "what channel is the next game on"
+          ]
+        },
         { "name": "AMAZON.HelpIntent", "samples": [] },
         { "name": "AMAZON.StopIntent", "samples": [] },
         { "name": "AMAZON.CancelIntent", "samples": [] },
