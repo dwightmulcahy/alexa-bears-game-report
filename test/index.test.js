@@ -163,13 +163,65 @@ test('a final in both feeds counts once in the record', async () => {
   assert.match(ssml(await launch()), /record is 2 and 0\./);
 });
 
-test('playoff games do not change the regular season record', async () => {
-  mock.timers.setTime(Date.parse('2027-01-20T12:00:00Z'));
-  reply = (url) => ({
-    events: url.endsWith('=3') ? [game('2027-01-17T18:00Z', 10, 20)]
-      : url.endsWith('=2') ? [game('2026-10-11T17:00Z', 31, 7)] : [],
-  });
-  assert.match(ssml(await launch()), /January 17, the Bears lost.*record is 1 and 0\./);
+// A January with these playoff games ([week, bears, them]) after a 1 and 0 regular season.
+const playoffs = (...results) => (url) => {
+  if (url.endsWith('=2')) return { events: [game('2026-10-11T17:00Z', 31, 7)] };
+  if (!url.endsWith('=3')) return { events: [] };
+  return {
+    events: results.map(([week, bears, them], i) => ({
+      ...game(`2027-01-${16 + i}T18:00Z`, bears, them), week: { number: week },
+    })),
+  };
+};
+const january = () => mock.timers.setTime(Date.parse('2027-01-20T12:00:00Z'));
+
+test('playoff win: round, what is next, and playoff record', async () => {
+  january();
+  for (const [results, expected] of [
+    [[[1, 31, 27]], /in the Wild Card round, the Bears beat the Green Bay Packers, 31 to 27\. <audio [^>]*cheer[^>]*> Two more wins .* A playoff win! .* They are 1 and 0 in the playoffs\.<\/speak>/],
+    [[[1, 31, 27], [2, 20, 17]], /in the Divisional round, .* One more win .* 2 and 0 in the playoffs/],
+    [[[2, 20, 17], [3, 20, 17]], /in the NFC Championship game, .* going to the Super Bowl/],
+    [[[undefined, 20, 17]], /in the playoffs, the Bears beat .*> A playoff win!/],
+  ]) {
+    reply = playoffs(...results);
+    assert.match(ssml(await launch()), expected);
+  }
+});
+
+test('playoff loss: season over and three insults', async () => {
+  january();
+  reply = playoffs([1, 31, 27], [2, 17, 20]);
+  const speech = ssml(await launch());
+  assert.match(speech, /in the Divisional round, the Bears lost to the Green Bay Packers, 20 to 17\. <audio [^>]*sad-trombone[^>]*> Their season is over\. They got all dressed up .* national television\. .* until next season\. They finished 1 and 1 in the playoffs\.<\/speak>/);
+  assert.doesNotMatch(speech, /regular season/);
+});
+
+test('Super Bowl: double cheer for a win, its own insults for a loss', async () => {
+  january();
+  reply = playoffs([5, 20, 17]);
+  assert.match(ssml(await launch()), /in the Super Bowl, the Bears beat .*(<audio [^>]*cheer[^>]*>){2} The Bears are the champions\. .* four times/);
+  reply = playoffs([5, 17, 20]);
+  assert.match(ssml(await launch()), /in the Super Bowl, the Bears lost .* Their season is over\. The whole planet .* commercials .* halftime show/);
+});
+
+test('playoff halftime: names the round, with its own insults when losing', async () => {
+  const at = (bears, them) => {
+    const live = scoreboard(bears, them, 'STATUS_HALFTIME', { seasonType: 3 });
+    live.events.forEach((e) => { e.week = { number: 1 }; });
+    return withLive(live);
+  };
+  reply = at('9', '17');
+  assert.match(ssml(await launch()), /halftime in the Wild Card round, and the Bears are losing .*> They are thirty minutes from the couch\./);
+  reply = at('17', '9');
+  assert.match(ssml(await launch()), /halftime in the Wild Card round, and the Bears are somehow beating .* whole half to ruin/);
+});
+
+test('reads game status from the event when the competition has none', async () => {
+  const final = game('2026-10-11T17:00Z', 31, 7);
+  final.status = final.competitions[0].status;
+  delete final.competitions[0].status;
+  reply = regularSeason(final);
+  assert.match(ssml(await launch()), /October 11, the Bears beat/);
 });
 
 test('halftime, losing: sad trombone and three different insults', async () => {
@@ -201,8 +253,8 @@ test('January games belong to the season that started the year before', async ()
   mock.timers.setTime(Date.parse('2027-01-20T12:00:00Z'));
   reply = (url) => ({ events: url.endsWith('season=2026&seasontype=3') ? [game('2027-01-17T18:00Z', 20, 10)] : [] });
   const speech = ssml(await launch());
-  assert.match(speech, /January 17, the Bears beat/);
-  assert.doesNotMatch(speech, /record/);
+  assert.match(speech, /January 17, in the playoffs, the Bears beat/);
+  assert.match(speech, /1 and 0 in the playoffs/);
   assert.equal(urls.length, 3);
 });
 
