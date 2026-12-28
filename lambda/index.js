@@ -25,6 +25,21 @@ const LOSS_LINES = [
   'That defense had more holes than Swiss cheese.',
   'Practice is at eight a.m. Attendance is clearly optional.',
   'I am only a speaker, and I could have covered that receiver.',
+  'The scoreboard operator asked if he could stop early, out of pity.',
+  'I have seen shopping carts with better direction than that offense.',
+  'The quarterback threw to the wrong team so often, they offered him a jersey.',
+  'Their playbook is one page long, and it is a coloring page.',
+  'They suck. That is not an insult, it is a statistic.',
+  'The offensive line had all the stopping power of a wet paper towel.',
+  'Somebody tell them the ball is the brown pointy thing.',
+  'They put the fun in fundamentals, and then they fumbled it.',
+  'The punter should get the game ball. He was the only one who got enough practice.',
+  'Bears are supposed to hibernate after the season, not during the game.',
+  'The mascot asked to wear a different costume.',
+  'I would say they played like children, but children try.',
+  'Their best play of the day was the coin toss.',
+  'A traffic cone would have made more tackles.',
+  'Even the Gatorade wanted to be dumped on the other coach.',
 ];
 const TIE_LINES = ['A tie. They could not even lose properly.'];
 
@@ -38,6 +53,13 @@ const WINNING_RECORD_LINES = [
   'They suck a lot less than usual. Somebody write that down.',
   'Clearly, the schedule maker felt sorry for them.',
   'Enjoy it now. They are still the Bears.',
+  'That record is like a clean gas station bathroom. Nice, but do not ask questions.',
+  'They are the best bad team in football.',
+  'Even a blind squirrel finds a nut, and this one found several.',
+  'Statistically, this had to happen eventually.',
+  'Ditka asked for a recount.',
+  'Good for them. Participation trophies are getting very competitive.',
+  'They still suck. The other teams are just being polite.',
 ];
 
 // ESPN's playoff week numbers. Week 4 is the Pro Bowl.
@@ -64,6 +86,12 @@ const PLAYOFF_LOSS_LINES = [
   'Their tee times are already booked.',
   'They need to learn how to play football. They now have eight months.',
   'The bus is running, and it is the only thing that ran well today.',
+  'They made the playoffs, and the playoffs would like an apology.',
+  'The locker room is being cleaned out faster than their pass protection fell apart.',
+  'They suck, and now they have the whole off season to think about it.',
+  'There is always next year. There has been always next year for a long time.',
+  'Hibernation starts now. Do not wake them until August.',
+  'The season is over, and so is the pretending.',
 ];
 const SUPER_BOWL_WIN_LINES = [
   'I have checked the score four times. It is still true.',
@@ -76,6 +104,10 @@ const SUPER_BOWL_LOSS_LINES = [
   'The halftime show put up more of a fight.',
   'They came all that way to prove everyone right. They suck.',
   'The confetti is the wrong color, and it is all their fault.',
+  'They finally got to the big stage, and they fell off it.',
+  'Second place is just the best team that sucks.',
+  'Even the coin toss was embarrassed for them.',
+  'Somewhere, Ditka just threw his television out the window.',
 ];
 const PLAYOFF_HALFTIME_LOSING_LINES = [
   'They are thirty minutes from the couch.',
@@ -84,6 +116,11 @@ const PLAYOFF_HALFTIME_LOSING_LINES = [
   'The equipment manager is already packing.',
   'They waited all year for this, and this is what they brought.',
   'Their season is on life support, and the offense is standing on the hose.',
+  'The golf course just called to confirm for tomorrow.',
+  'Win or go home, and they have already looked up directions.',
+  'The playoffs are for good teams. There seems to have been a mix up.',
+  'They suck at the worst possible time, which at least takes planning.',
+  'Ditka has left the room, and he took the remote with him.',
 ];
 
 // Halftime while leading or tied: one insult.
@@ -93,6 +130,12 @@ const HALFTIME_LINES = [
   'The marching band is about to show them what teamwork looks like.',
   'They are celebrating already, because nobody told them there are two halves.',
   'I have seen this movie. The Bears do not make it to the end.',
+  'They are playing well. Somebody check that those are really the Bears.',
+  'Enjoy the score now, because this is the part where they remember who they are.',
+  'Half a game of good football. That is a new season high.',
+  'Please do not wake them. They think they are a good team.',
+  'There is plenty of time left to disappoint everyone.',
+  'Even Ditka is nervous, and he has seen this team before.',
 ];
 // Halftime while losing: HALFTIME_LOSING_COUNT insults in a row.
 const HALFTIME_LOSING_COUNT = 3;
@@ -105,6 +148,15 @@ const HALFTIME_LOSING_LINES = [
   'Fans are asking for a refund, and so is the scoreboard.',
   'Their game plan appears to have been written in crayon.',
   'Even the goalposts are trying to leave early.',
+  'If they need a pep talk, tell them the bus leaves early if they give up.',
+  'The offense went three and out so fast, the punter pulled a muscle.',
+  'They are not running a hurry up offense. They are running a give up offense.',
+  'The defense is missing. If found, please return it to the locker room.',
+  'They suck, and there is a whole half of it left.',
+  'The peewee team playing at halftime is favored by ten.',
+  'The locker room whiteboard just says, sorry.',
+  'At this point, the best strategy is to hide the ball and go home.',
+  'The water boy has asked to be traded.',
 ];
 
 function pickSome(list, count) {
