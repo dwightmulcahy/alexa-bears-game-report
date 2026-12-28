@@ -18,6 +18,8 @@ Asked during halftime of a Bears game, it gives the halftime score and one insul
 
 > "Alexa, ask bears game report for the halftime report"
 
+During the rest of a game it gives the live score and time left.
+
 ## Hands-free with Alexa Routines
 
 Alexa skills cannot start talking on their own, so use a routine to open this one. In the Alexa app, create two routines:
