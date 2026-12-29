@@ -7,7 +7,8 @@ RUN npm ci --omit=dev --prefix lambda && npm ci --omit=dev --prefix server
 
 FROM node:24-alpine
 LABEL org.opencontainers.image.source=https://github.com/dwightmulcahy/alexa-bears-game-report
-ENV NODE_ENV=production PORT=3000
+ARG VERSION=local
+ENV NODE_ENV=production PORT=3000 VERSION=$VERSION
 WORKDIR /app
 COPY --from=deps /app ./
 COPY lambda/*.js lambda/

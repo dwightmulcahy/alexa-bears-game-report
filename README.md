@@ -67,6 +67,22 @@ The ID looks like `amzn1.ask.skill.12345678-abcd-1234-abcd-1234567890ab`. Use th
 
 If Alexa gets no response, look in Cloudflare Security Events: Bot Fight Mode can block Alexa. The server only accepts requests signed by Amazon for your Skill ID. To update, pull the `latest` image and recreate the container.
 
+#### Logs
+
+See them in Container Station, or run `docker logs -f bears-game-report`. Times are UTC. Each line shows one event:
+
+| Message | Meaning |
+|---|---|
+| `Listening on port` | The server started. `version` is the commit the image was built from. |
+| `Alexa request`, `Reply` | What Alexa asked, what it was told, and how long it took. Alexa gives up after 8 seconds. |
+| `Game` | The game and score the report is based on. |
+| `ESPN call`, `ESPN call failed` | Each request to ESPN. |
+| `Web request` with `status=400` or `404` | Not a request signed by Amazon, usually a bot. |
+| `Web request` with `status=500` | A real Alexa request that failed. `reason` says why, such as a wrong Skill ID. |
+| `Alexa rejected a reply` | Alexa could not play the answer. |
+
+No `Alexa request` line when you talk to the skill means the request never reached the server, so check Cloudflare and the endpoint in the Alexa console. Set `LOG_LEVEL: debug` to also see health checks and successful web requests. Logs never include your Amazon user ID, device ID or access tokens.
+
 ### AWS Lambda
 
 1. Run `npm ci && npm run package` to build `lambda.zip`.

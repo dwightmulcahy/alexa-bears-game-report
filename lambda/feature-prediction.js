@@ -3,6 +3,7 @@ const { answer } = require('./answer');
 const {
   ESPN, TEAM_ID, getJson, getUpcoming,
 } = require('./espn');
+const { log } = require('./log');
 const { pick } = require('./picker');
 
 const FAVORED_LINES = [
@@ -33,7 +34,7 @@ async function getChance(id) {
     const bears = [predictor.homeTeam, predictor.awayTeam].find((t) => String(t.id) === TEAM_ID);
     return Math.round(Number(bears.gameProjection));
   } catch (err) {
-    console.error('Win probability failed:', err);
+    log.warn('No win probability', { game: id, error: err });
     return NaN;
   }
 }
