@@ -1,6 +1,7 @@
 // "When do the Bears play next?"
 const { answer } = require('./answer');
 const { getUpcoming } = require('./espn');
+const { log } = require('./log');
 const { pick } = require('./picker');
 
 const LINES = [
@@ -27,7 +28,7 @@ async function getTimeZone({ context }) {
     new Date().toLocaleString('en-US', { timeZone }); // throws if it is not a real zone
     return { timeZone, label: '' };
   } catch (err) {
-    console.error('Time zone lookup failed:', err);
+    log.warn('No Echo time zone, using Chicago', { error: err });
     return { timeZone: 'America/Chicago', label: ' Chicago time' };
   }
 }

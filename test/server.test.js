@@ -1,4 +1,4 @@
-const { test, after } = require('node:test');
+const { test, after, mock } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { once } = require('node:events');
@@ -38,9 +38,12 @@ test('answers a skill request', async () => {
   assert.match((await res.json()).response.outputSpeech.ssml, /did the Bears win/);
 });
 
-test('rejects a request meant for another skill', async () => {
+test('rejects a request meant for another skill, and logs why', async () => {
+  const error = mock.method(console, 'error', () => {});
   const res = await post(await start({ verify: false }), 'amzn1.ask.skill.other');
   assert.notEqual(res.status, 200);
+  assert.match(error.mock.calls.at(-1).arguments[0], /WARN {2}Web request method=POST path=\/ status=500 ms=\d+ reason=".*[Ss]kill ID/);
+  error.mock.restore();
 });
 
 test('rejects a request without an Alexa signature by default', async () => {
@@ -52,8 +55,9 @@ const run = (env) => spawn(process.execPath, [path.join(__dirname, '../server/in
 });
 
 test('process: starts, reports healthy, verifies signatures, stops on SIGTERM', async () => {
-  const child = run({ PORT: '0' });
+  const child = run({ PORT: '0', VERSION: 'v1.2.3', COMMIT: 'abc1234' });
   const [line] = await once(child.stdout, 'data');
+  assert.match(String(line), / skill=v1\.2\.3 commit=abc1234 node=v/);
   const url = `http://127.0.0.1:${String(line).match(/port (\d+)/)[1]}`;
   assert.equal(await (await fetch(`${url}/health`)).text(), 'ok');
   assert.equal((await post(url)).status, 400);

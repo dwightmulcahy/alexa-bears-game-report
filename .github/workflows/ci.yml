@@ -2,7 +2,8 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, release]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -55,32 +56,51 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
-      - run: docker build -t skill .
+      - run: docker build -t skill --build-arg VERSION=v0.0.0-ci --build-arg COMMIT=abc1234 .
       - name: Start the container and check it
         run: |
           docker run -d --name skill -e SKILL_ID=amzn1.ask.skill.00000000-0000-4000-8000-000000000000 -p 3000:3000 skill
           curl -sf --retry 10 --retry-delay 1 --retry-all-errors http://localhost:3000/health
           code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -d '{}' http://localhost:3000/)
           test "$code" = 400 # unsigned requests are rejected
+          docker logs skill 2>&1 | tee log.txt
+          grep -q 'status=400' log.txt
+          grep -q 'skill=v0.0.0-ci commit=abc1234' log.txt
       - if: failure()
         run: docker logs skill
 
   publish:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push'
     needs: [skill, sounds, image]
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # A branch and a tag on the same commit publish one after the other.
+    concurrency:
+      group: publish-${{ github.sha }}
+      cancel-in-progress: false
     permissions:
       contents: read
       packages: write
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0 # all tags, to work out the version
       - name: Build for Intel and ARM, then push to GitHub's registry
         env:
           TOKEN: ${{ github.token }}
           IMAGE: ghcr.io/${{ github.repository }}
         run: |
+          # v0.3.0 on a release tag, or v0.3.0-2-gabc1234 two commits after it.
+          version=$(git describe --tags --match 'v*' --always)
+          head=$(git rev-parse HEAD)
+          tags=(-t "$IMAGE:$GITHUB_SHA")
+          for tag in $(git tag --points-at HEAD 'v*'); do tags+=(-t "$IMAGE:$tag"); done
+          # Only the newest commit of each branch, so an old tag cannot move them backwards.
+          if [ "$head" = "$(git rev-parse -q --verify origin/release)" ]; then tags+=(-t "$IMAGE:latest"); fi
+          if [ "$head" = "$(git rev-parse -q --verify origin/main)" ]; then tags+=(-t "$IMAGE:main"); fi
+          echo "Publishing $version: ${tags[*]}"
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker buildx create --use
           docker buildx build --platform linux/amd64,linux/arm64 \
-            -t "$IMAGE:latest" -t "$IMAGE:$GITHUB_SHA" --push .
+            --build-arg VERSION="$version" --build-arg COMMIT="${GITHUB_SHA::7}" \
+            --build-arg BUILT="$(date -u +%Y-%m-%dT%H:%MZ)" "${tags[@]}" --push .

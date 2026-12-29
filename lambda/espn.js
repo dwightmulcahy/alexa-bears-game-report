@@ -1,5 +1,6 @@
 // Reads Bears games from ESPN's unofficial feed.
 const https = require('https');
+const { log, timer } = require('./log');
 
 const TEAM_ID = '3'; // Chicago Bears on ESPN
 const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl';
@@ -8,7 +9,21 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
   .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // timeout covers the whole request. Alexa gives up after 8 seconds in total.
-function getJson(url, timeout = 3000) {
+async function getJson(url, timeout = 3000) {
+  const ms = timer();
+  const path = url.replace(/^.*\/football\//, '');
+  try {
+    const body = await download(url, timeout);
+    const data = JSON.parse(body);
+    log.info('ESPN call', { path, ms: ms(), kb: Math.round(body.length / 1024) });
+    return data;
+  } catch (error) {
+    log.warn('ESPN call failed', { path, ms: ms(), error });
+    throw error;
+  }
+}
+
+function download(url, timeout) {
   return new Promise((resolve, reject) => {
     const options = { headers: { 'User-Agent': 'bears-game-report' }, signal: AbortSignal.timeout(timeout) };
     const req = https.get(url, options, (res) => {
@@ -21,9 +36,7 @@ function getJson(url, timeout = 3000) {
       let body = '';
       res.on('data', (c) => { body += c; });
       res.on('error', reject);
-      res.on('end', () => {
-        try { resolve(JSON.parse(body)); } catch (e) { reject(e); }
-      });
+      res.on('end', () => resolve(body));
     });
     req.on('error', reject);
   });
@@ -74,7 +87,7 @@ async function getScoreboardGames() {
         && e.competitions[0].competitors.some((c) => String(c.id) === TEAM_ID))
       .map((e) => toGame(e, e.season.type));
   } catch (err) {
-    console.error('Live scoreboard failed:', err);
+    log.warn('No scoreboard, using the schedule only', { error: err });
     return [];
   }
 }
@@ -128,7 +141,7 @@ async function getStats(id) {
       yardsAllowed: Number(them.totalYards),
     };
   } catch (err) {
-    console.error('Box score failed:', err);
+    log.warn('No box score, skipping the roast', { game: id, error: err });
     return undefined;
   }
 }

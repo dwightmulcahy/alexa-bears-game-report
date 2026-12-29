@@ -5,5 +5,11 @@ services:
     restart: unless-stopped
     environment:
       SKILL_ID: amzn1.ask.skill.REPLACE-ME
+      LOG_LEVEL: info # debug, info, warn or error
     ports:
       - "8585:3000"
+    logging:
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: "3"

@@ -2,6 +2,7 @@ const fs = require('fs');
 const Alexa = require('ask-sdk-core');
 const { getLatest, getStats } = require('./espn');
 const { liveSpeech } = require('./live');
+const { log, timer } = require('./log');
 const { pick, pickSome } = require('./picker');
 const lines = require('./sayings');
 
@@ -129,6 +130,12 @@ function finalSpeech(game, record, stats) {
 
 async function report() {
   const { live, last, record } = await getLatest();
+  const game = live || last;
+  if (game) {
+    log.info('Game', {
+      id: game.id, status: game.status.name, bears: game.us, opponent: game.opponent, them: game.them,
+    });
+  }
   if (live && isHalftime(live)) return halftimeSpeech(live, await getStats(live.id)).join(' ');
   if (live) return liveSpeech(live);
   if (!last) return 'I could not find a finished Bears game.';
@@ -146,7 +153,7 @@ const ResultHandler = {
     try {
       speech = await report();
     } catch (err) {
-      console.error('Score lookup failed:', err);
+      log.error('Score lookup failed', { error: err, stack: err.stack });
       speech = 'I could not reach the scoreboard. Try again in a minute.';
     }
     return h.responseBuilder.speak(speech).withShouldEndSession(true).getResponse();
@@ -164,15 +171,38 @@ const StopHandler = {
 const SessionEndedHandler = {
   canHandle: (h) => Alexa.getRequestType(h.requestEnvelope) === 'SessionEndedRequest',
   handle(h) {
-    console.log('Session ended:', JSON.stringify(h.requestEnvelope.request));
+    const { reason, error } = h.requestEnvelope.request;
+    // Alexa reports problems with a reply here, such as a sound it could not play.
+    if (error) log.error('Alexa rejected a reply', { type: error.type, error: error.message });
+    else log.info('Session ended', { reason });
     return h.responseBuilder.getResponse();
   },
 };
 const ErrorHandler = {
   canHandle: () => true,
   handle(h, err) {
-    console.error(err);
+    log.error('Request failed', { error: err, stack: err.stack });
     return h.responseBuilder.speak('Sorry, I fumbled that one.').withShouldEndSession(true).getResponse();
+  },
+};
+
+const LogRequest = {
+  process(h) {
+    const { request, session } = h.requestEnvelope;
+    h.attributesManager.getRequestAttributes().ms = timer();
+    log.info('Alexa request', {
+      type: request.type,
+      intent: request.intent && request.intent.name,
+      locale: request.locale,
+      new: session && session.new,
+    });
+  },
+};
+const LogReply = {
+  process(h, response) {
+    const { ssml = '' } = (response && response.outputSpeech) || {};
+    const text = ssml.replace(/<audio src="[^"]*\/([^"/]+)"\/>/g, '[$1]').replace(/<\/?speak>/g, '');
+    log.info('Reply', { ms: h.attributesManager.getRequestAttributes().ms(), text });
   },
 };
 
@@ -183,6 +213,8 @@ const features = fs.readdirSync(__dirname)
 const builder = Alexa.SkillBuilders.custom()
   .addRequestHandlers(ResultHandler, ...features, HelpHandler, StopHandler, SessionEndedHandler)
   .addErrorHandlers(ErrorHandler)
+  .addRequestInterceptors(LogRequest)
+  .addResponseInterceptors(LogReply)
   // Rejects other skills' requests when set. On Lambda, the trigger checks this instead.
   .withSkillId(process.env.SKILL_ID);
 

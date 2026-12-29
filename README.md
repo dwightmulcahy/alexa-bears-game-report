@@ -77,6 +77,22 @@ The ID looks like `amzn1.ask.skill.12345678-abcd-1234-abcd-1234567890ab`. Use th
 
 If Alexa gets no response, look in Cloudflare Security Events: Bot Fight Mode can block Alexa. The server only accepts requests signed by Amazon for your Skill ID. To update, pull the `latest` image and recreate the container.
 
+#### Logs
+
+See them in Container Station, or run `docker logs -f bears-game-report`. Times are UTC. Each line shows one event:
+
+| Message | Meaning |
+|---|---|
+| `Listening on port` | The server started. `skill` is the release version, such as `v0.3.0`. `v0.3.0-2-gabc1234` means two commits after that release. |
+| `Alexa request`, `Reply` | What Alexa asked, what it was told, and how long it took. Alexa gives up after 8 seconds. |
+| `Game` | The game and score the report is based on. |
+| `ESPN call`, `ESPN call failed` | Each request to ESPN. |
+| `Web request` with `status=400` or `404` | Not a request signed by Amazon, usually a bot. |
+| `Web request` with `status=500` | A real Alexa request that failed. `reason` says why, such as a wrong Skill ID. |
+| `Alexa rejected a reply` | Alexa could not play the answer. |
+
+No `Alexa request` line when you talk to the skill means the request never reached the server, so check Cloudflare and the endpoint in the Alexa console. Set `LOG_LEVEL: debug` to also see health checks and successful web requests. Logs never include your Amazon user ID, device ID or access tokens.
+
 ### AWS Lambda
 
 1. Run `npm ci && npm run package` to build `lambda.zip`.
@@ -87,6 +103,25 @@ If Alexa gets no response, look in Cloudflare Security Events: Bot Fight Mode ca
 6. Alexa console, Build, Endpoint: choose AWS Lambda ARN, paste the ARN into Default Region, and save.
 7. Alexa console, Build, JSON Editor: paste `skill-package/interactionModels/custom/en-US.json`, save, and build.
 8. Alexa console, Test: set the skill to Development.
+
+## Release
+
+Changes go to `main` through pull requests. The `release` branch holds what is live. To release what is on `main`:
+
+```sh
+git checkout main && git pull
+git checkout release && git merge main
+git tag v0.3.0
+git push origin release v0.3.0
+```
+
+CI tests it, then publishes these images:
+
+| Image tag | What it is |
+|---|---|
+| `latest` | The newest commit on `release`. `docker-compose.yml` uses this one. |
+| `v0.3.0` | That release. Use it to stay on one version. |
+| `main` | The newest commit on `main`, not released yet. |
 
 ## Edit
 
