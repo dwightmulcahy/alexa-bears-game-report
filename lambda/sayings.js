@@ -6,6 +6,21 @@ const WIN_LINES = [
   'That is how you play football! Now do it again next week.',
   'The Bears won! Please check outside for flying pigs.',
   'A win! Quick, frame the scoreboard.',
+  'They won. The other team should be ashamed of themselves.',
+  'A win for the Bears. Somewhere, a statistician is double checking.',
+  'They remembered which end zone was theirs. Real progress.',
+  'Congratulations to the Bears, who were slightly less terrible than somebody else.',
+  'They won, and nobody is more confused than they are.',
+  'Even a stopped clock wins a football game sometimes.',
+  'They still suck, but today somebody sucked more.',
+  'Ditka almost smiled. Almost.',
+  'The Bears won. Please remain calm and wait for next week.',
+  'Winning ugly still counts, and nobody does ugly like the Bears.',
+  'They finally played like they had met each other before.',
+  'Good win. Now watch them ruin it next week.',
+  'The other team must have left the game plan on the bus.',
+  'Do not plan the parade. It was one game.',
+  'They won, which proves that anything can happen.',
 ];
 const LOSS_LINES = [
   'They need to learn how to play football.',
@@ -34,7 +49,15 @@ const LOSS_LINES = [
   'A traffic cone would have made more tackles.',
   'Even the Gatorade wanted to be dumped on the other coach.',
 ];
-const TIE_LINES = ['A tie. They could not even lose properly.'];
+const TIE_LINES = [
+  'A tie. They could not even lose properly.',
+  'All that running around, and nobody won. How very Bears of them.',
+  'A tie. It is like kissing your sister, but with more punting.',
+  'They had extra time and still could not figure it out.',
+  'Nobody won, but the fans definitely lost.',
+  'A tie is what happens when two teams both suck equally.',
+  'Even the scoreboard gave up.',
+];
 
 // Backhanded compliments, used after a final when they have a winning record.
 const WINNING_RECORD_LINES = [
@@ -69,6 +92,13 @@ const PLAYOFF_WIN_LINES = [
   'The other team must have thought the game was tomorrow.',
   'Take a picture. Your grandchildren will never believe you.',
   'Not bad for a team that usually spends January on the couch.',
+  'They won when it mattered. Check them for a pulse, and then check yours.',
+  'The couch will have to wait another week.',
+  'Nobody had this on their bingo card, including the Bears.',
+  'They cancelled their tee times. They were not refundable.',
+  'Somebody forgot to tell them they were supposed to choke.',
+  'A real playoff win. Even the trophy case looked surprised.',
+  'They are still playing in January, and it is not a clerical error.',
 ];
 const PLAYOFF_LOSS_LINES = [
   'They got all dressed up for the playoffs and forgot to bring a football team.',
@@ -88,6 +118,11 @@ const SUPER_BOWL_WIN_LINES = [
   'I have checked the score four times. It is still true.',
   'Somebody wake up Ditka. He is not going to believe it.',
   'They do not suck. I will deny saying that tomorrow.',
+  'It only took them since nineteen eighty five. No rush.',
+  'Hell has frozen over, and it is still warmer than Soldier Field.',
+  'Please check on your elderly relatives. They have waited a long time for this.',
+  'Congratulations. Now they have no excuse for sucking next year.',
+  'Print the shirts fast, before somebody asks for a recount.',
 ];
 const SUPER_BOWL_LOSS_LINES = [
   'The whole planet was watching, and that is what they came up with.',
