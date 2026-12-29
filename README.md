@@ -6,13 +6,13 @@ Alexa skill that announces the Chicago Bears' last final score, then plays cheer
 
 > "Alexa, ask bears game report did the Bears win"
 
-After a final it also gives the regular season record, plus a backhanded compliment if it is a winning one.
+After a final it also gives the regular season record.
 
-It roasts the worst numbers in the box score, adds more insults for bigger losses, and has extra lines for the Packers, Vikings and Lions. It avoids recent sayings until it restarts.
+Each report has exactly one insult. It can be a general one, a roast of the worst numbers in the box score, a line about the Packers, Vikings or Lions, or a backhanded compliment on a winning record. It avoids recent sayings until it restarts.
 
-Playoff games name the round, use their own sayings and give the playoff record. A playoff loss gets three insults, and a Super Bowl win gets double cheering.
+Playoff games name the round, use their own sayings and give the playoff record. A Super Bowl win gets double cheering.
 
-Asked during halftime of a Bears game, it gives the halftime score and one insult, or a losing sound and three insults if they are losing.
+Asked during halftime of a Bears game, it gives the halftime score and an insult. If they are losing, it adds a losing sound and the insult is harsher.
 
 > "Alexa, ask bears game report for the halftime report"
 

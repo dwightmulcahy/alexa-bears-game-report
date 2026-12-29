@@ -1,4 +1,4 @@
-// Everything Alexa says about the Bears. Edit freely.
+// Everything Alexa says about the Bears. Edit freely. Each report uses one of these.
 
 const WIN_LINES = [
   'Bear down! Somebody finally read the playbook.',
@@ -36,7 +36,7 @@ const LOSS_LINES = [
 ];
 const TIE_LINES = ['A tie. They could not even lose properly.'];
 
-// Backhanded compliments, added after the season record when it is a winning one.
+// Backhanded compliments, used after a final when they have a winning record.
 const WINNING_RECORD_LINES = [
   'Even Ditka would not believe it.',
   'They still suck, but now they suck with a winning record.',
@@ -58,10 +58,10 @@ const WINNING_RECORD_LINES = [
 // ESPN's playoff week numbers. Week 4 is the Pro Bowl.
 const SUPER_BOWL = 5;
 const ROUNDS = {
-  1: { name: 'the Wild Card round', next: 'Two more wins and they are in the Super Bowl. Do not hold your breath.' },
-  2: { name: 'the Divisional round', next: 'One more win and they are in the Super Bowl. Something will go wrong.' },
-  3: { name: 'the NFC Championship game', next: 'They are going to the Super Bowl. Check the temperature in hell.' },
-  [SUPER_BOWL]: { name: 'the Super Bowl', next: 'The Bears are the champions. No, this is not a malfunction.' },
+  1: { name: 'the Wild Card round', next: 'Two more wins and they are in the Super Bowl.' },
+  2: { name: 'the Divisional round', next: 'One more win and they are in the Super Bowl.' },
+  3: { name: 'the NFC Championship game', next: 'They are going to the Super Bowl.' },
+  [SUPER_BOWL]: { name: 'the Super Bowl', next: 'The Bears are the champions.' },
 };
 const PLAYOFF_WIN_LINES = [
   'A playoff win! Even Ditka is checking the replay.',
@@ -70,8 +70,6 @@ const PLAYOFF_WIN_LINES = [
   'Take a picture. Your grandchildren will never believe you.',
   'Not bad for a team that usually spends January on the couch.',
 ];
-// After a playoff loss: PLAYOFF_LOSS_COUNT insults in a row.
-const PLAYOFF_LOSS_COUNT = 3;
 const PLAYOFF_LOSS_LINES = [
   'They got all dressed up for the playoffs and forgot to bring a football team.',
   'All that work, just to be embarrassed on national television.',
@@ -116,7 +114,7 @@ const PLAYOFF_HALFTIME_LOSING_LINES = [
   'Ditka has left the room, and he took the remote with him.',
 ];
 
-// Halftime while leading or tied: one insult.
+// Halftime while leading or tied.
 const HALFTIME_LINES = [
   'Do not get excited. They still have a whole half to ruin this.',
   'Even a broken clock is right twice a day.',
@@ -130,8 +128,7 @@ const HALFTIME_LINES = [
   'There is plenty of time left to disappoint everyone.',
   'Even Ditka is nervous, and he has seen this team before.',
 ];
-// Halftime while losing: HALFTIME_LOSING_COUNT insults in a row.
-const HALFTIME_LOSING_COUNT = 3;
+// Halftime while losing.
 const HALFTIME_LOSING_LINES = [
   'They need to learn how to play football, and they have about twelve minutes to do it.',
   'The best thing the Bears did in that half was leave the field.',
@@ -152,7 +149,7 @@ const HALFTIME_LOSING_LINES = [
   'The water boy has asked to be traded.',
 ];
 
-// Losses by BLOWOUT points or more open with one of these.
+// Losses by BLOWOUT points or more use these instead of LOSS_LINES.
 const BLOWOUT = 21;
 const BLOWOUT_LINES = [
   'That was not a game. That was a crime scene.',
@@ -163,10 +160,9 @@ const BLOWOUT_LINES = [
   'They did not lose that game. They donated it.',
 ];
 
-// Extra lines for division rivals, by ESPN team ID. count is how many to use after a loss.
+// Lines for division rivals, by ESPN team ID.
 const RIVALS = {
   9: { // Green Bay Packers
-    count: 2,
     win: [
       'Beating Green Bay is the only thing that keeps this city warm.',
       'Somewhere in Wisconsin, a man is crying into his cheese.',
@@ -184,7 +180,6 @@ const RIVALS = {
     ],
   },
   16: { // Minnesota Vikings
-    count: 1,
     win: [
       'They beat Minnesota, a team with a horn and still no trophy.',
       'The Vikings came to pillage and left with nothing. Do not let it go to your head.',
@@ -197,7 +192,6 @@ const RIVALS = {
     ],
   },
   8: { // Detroit Lions
-    count: 1,
     win: [
       'They beat Detroit. For most of history, that did not count as an achievement.',
       'The Lions got tamed by the Bears. The zoo is as confused as you are.',
@@ -238,13 +232,11 @@ module.exports = {
   SUPER_BOWL,
   ROUNDS,
   PLAYOFF_WIN_LINES,
-  PLAYOFF_LOSS_COUNT,
   PLAYOFF_LOSS_LINES,
   SUPER_BOWL_WIN_LINES,
   SUPER_BOWL_LOSS_LINES,
   PLAYOFF_HALFTIME_LOSING_LINES,
   HALFTIME_LINES,
-  HALFTIME_LOSING_COUNT,
   HALFTIME_LOSING_LINES,
   BLOWOUT,
   BLOWOUT_LINES,

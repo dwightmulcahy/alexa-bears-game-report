@@ -17,17 +17,23 @@ const invoke = (request) => new Promise((resolve, reject) => {
 const launch = () => invoke({ type: 'LaunchRequest' });
 const intent = (name) => invoke({ type: 'IntentRequest', intent: { name } });
 const ssml = (res) => res.outputSpeech.ssml;
+// Tests get the first kind of insult that applies. This makes the next report use the last kind.
+const useLastKind = () => {
+  forget();
+  let calls = 0;
+  mock.method(Math, 'random', () => { calls += 1; return calls === 1 ? 0.99 : 0; });
+};
 
 test('loss: score, then sad trombone, then insult', async () => {
   feed.reply = regularSeason(game('2026-10-11T17:00Z', 17, 21));
   const res = await launch();
-  assert.match(ssml(res), /October 11, the Bears lost to the Green Bay Packers, 21 to 17\. <audio src="[^"]*sad-trombone\.mp3[^"]*"\/> They need to learn how to play football\./);
+  assert.match(ssml(res), /October 11, the Bears lost to the Green Bay Packers, 21 to 17\. <audio src="[^"]*sad-trombone\.mp3[^"]*"\/> Their regular season record is 0 and 1\. They need to learn how to play football\.<\/speak>/);
   assert.equal(res.shouldEndSession, true);
 });
 
 test('win: score, then cheering, then victory line', async () => {
   feed.reply = regularSeason(game('2026-10-11T17:00Z', 31, 7));
-  assert.match(ssml(await intent('GetResultIntent')), /beat the Green Bay Packers, 31 to 7\. <audio src="[^"]*cheer\.mp3[^"]*"\/> Bear down!/);
+  assert.match(ssml(await intent('GetResultIntent')), /beat the Green Bay Packers, 31 to 7\. <audio src="[^"]*cheer\.mp3[^"]*"\/> Their regular season record is 1 and 0\. Bear down! Somebody finally read the playbook\.<\/speak>/);
 });
 
 test('tie: crickets', async () => {
@@ -67,7 +73,7 @@ test('uses a new final from the scoreboard before the schedule has it', async ()
   );
   const speech = ssml(await launch());
   assert.match(speech, /October 19, the Bears lost to the Green Bay Packers, 17 to 9/);
-  assert.match(speech, /record is 1 and 1\.<\/speak>/);
+  assert.match(speech, /record is 1 and 1\. They need/);
   assert.doesNotMatch(speech, /losing/);
 });
 
@@ -85,7 +91,8 @@ test('winning record: backhanded compliment, even after a loss', async () => {
     game('2026-09-20T17:00Z', 27, 7),
     game('2026-10-11T17:00Z', 17, 21),
   );
-  assert.match(ssml(await launch()), /learn how to play football\. Their regular season record is 2 and 1\. Even Ditka would not believe it\.<\/speak>/);
+  useLastKind();
+  assert.match(ssml(await launch()), /> Their regular season record is 2 and 1\. Even Ditka would not believe it\.<\/speak>/);
 });
 
 test('losing record: no compliment, and ties are counted', async () => {
@@ -95,7 +102,8 @@ test('losing record: no compliment, and ties are counted', async () => {
     game('2026-09-27T17:00Z', 7, 7),
     game('2026-10-11T17:00Z', 31, 7),
   );
-  assert.match(ssml(await launch()), /Their regular season record is 1 and 2 and 1\.<\/speak>/);
+  useLastKind();
+  assert.match(ssml(await launch()), /Their regular season record is 1 and 2 and 1\. Bear down!/);
 });
 
 test('a final in both feeds counts once in the record', async () => {
@@ -122,10 +130,10 @@ const january = () => mock.timers.setTime(Date.parse('2027-01-20T12:00:00Z'));
 test('playoff win: round, what is next, and playoff record', async () => {
   january();
   for (const [results, expected] of [
-    [[[1, 31, 27]], /in the Wild Card round, the Bears beat the Green Bay Packers, 31 to 27\. <audio [^>]*cheer[^>]*> Two more wins .* A playoff win! .* They are 1 and 0 in the playoffs\.<\/speak>/],
+    [[[1, 31, 27]], /in the Wild Card round, the Bears beat the Green Bay Packers, 31 to 27\. <audio [^>]*cheer[^>]*> Two more wins and they are in the Super Bowl\. They are 1 and 0 in the playoffs\. A playoff win! Even Ditka is checking the replay\.<\/speak>/],
     [[[1, 31, 27], [2, 20, 17]], /in the Divisional round, .* One more win .* 2 and 0 in the playoffs/],
     [[[2, 20, 17], [3, 20, 17]], /in the NFC Championship game, .* going to the Super Bowl/],
-    [[[undefined, 20, 17]], /in the playoffs, the Bears beat .*> A playoff win!/],
+    [[[undefined, 20, 17]], /in the playoffs, the Bears beat .*> They are 1 and 0 in the playoffs\. A playoff win!/],
   ]) {
     forget();
     feed.reply = playoffs(...results);
@@ -133,11 +141,11 @@ test('playoff win: round, what is next, and playoff record', async () => {
   }
 });
 
-test('playoff loss: season over and three insults', async () => {
+test('playoff loss: season over and one insult', async () => {
   january();
   feed.reply = playoffs([1, 31, 27], [2, 17, 20]);
   const speech = ssml(await launch());
-  assert.match(speech, /in the Divisional round, the Bears lost to the Green Bay Packers, 20 to 17\. <audio [^>]*sad-trombone[^>]*> Their season is over\. They got all dressed up .* national television\. .* until next season\. They finished 1 and 1 in the playoffs\.<\/speak>/);
+  assert.match(speech, /in the Divisional round, the Bears lost to the Green Bay Packers, 20 to 17\. <audio [^>]*sad-trombone[^>]*> Their season is over\. They finished 1 and 1 in the playoffs\. They got all dressed up for the playoffs and forgot to bring a football team\.<\/speak>/);
   assert.doesNotMatch(speech, /regular season/);
 });
 
@@ -146,7 +154,7 @@ test('Super Bowl: double cheer for a win, its own insults for a loss', async () 
   feed.reply = playoffs([5, 20, 17]);
   assert.match(ssml(await launch()), /in the Super Bowl, the Bears beat .*(<audio [^>]*cheer[^>]*> ){2}The Bears are the champions\. .* four times/);
   feed.reply = playoffs([5, 17, 20]);
-  assert.match(ssml(await launch()), /in the Super Bowl, the Bears lost .* Their season is over\. The whole planet .* commercials .* halftime show/);
+  assert.match(ssml(await launch()), /in the Super Bowl, the Bears lost .* Their season is over\. They finished 0 and 1 in the playoffs\. The whole planet was watching, and that is what they came up with\.<\/speak>/);
 });
 
 test('playoff halftime: names the round, with its own insults when losing', async () => {
@@ -169,11 +177,11 @@ test('reads game status from the event when the competition has none', async () 
   assert.match(ssml(await launch()), /October 11, the Bears beat/);
 });
 
-test('halftime, losing: sad trombone and three different insults', async () => {
+test('halftime, losing: sad trombone and one insult', async () => {
   // '9' against '17' also catches comparing scores as text.
   feed.reply = withLive(scoreboard('9', '17', 'STATUS_HALFTIME'), game('2026-10-11T17:00Z', 31, 7));
   const speech = ssml(await launch());
-  assert.match(speech, /halftime, and the Bears are losing to the Green Bay Packers, 17 to 9\. <audio src="[^"]*sad-trombone\.mp3[^"]*"\/> They need to learn how to play football, .* leave the field\. .* than the offense\./);
+  assert.match(speech, /halftime, and the Bears are losing to the Green Bay Packers, 17 to 9\. <audio src="[^"]*sad-trombone\.mp3[^"]*"\/> They need to learn how to play football, and they have about twelve minutes to do it\.<\/speak>/);
   assert.doesNotMatch(speech, /October 11/);
 });
 
@@ -255,15 +263,11 @@ test('unknown intent reaches the error handler', async () => {
   assert.match(ssml(await intent('NopeIntent')), /fumbled/);
 });
 
-test('bigger losses get more insults', async () => {
-  const insults = async (bears, them) => {
-    forget();
-    feed.reply = regularSeason(game('2026-10-11T17:00Z', bears, them));
-    return ssml(await launch()).match(/<audio[^>]*> (.*) Their regular season record/)[1];
-  };
-  assert.equal(await insults(20, 21), 'They need to learn how to play football.');
-  assert.equal(await insults(7, 20), 'They need to learn how to play football. Somebody buy that team a copy of Football for Dummies.');
-  assert.match(await insults(0, 21), /^That was not a game\. That was a crime scene\. They need .* Dummies\.$/);
+test('blowouts have their own insults', async () => {
+  feed.reply = regularSeason(game('2026-10-11T17:00Z', 0, 21));
+  assert.match(ssml(await launch()), /0 and 1\. That was not a game\. That was a crime scene\.<\/speak>/);
+  feed.reply = regularSeason(game('2026-10-11T17:00Z', 0, 20));
+  assert.match(ssml(await launch()), /0 and 1\. They need to learn how to play football\.<\/speak>/);
 });
 
 test('worse scores get worse sounds, after the game and at halftime', async () => {
@@ -275,19 +279,22 @@ test('worse scores get worse sounds, after the game and at halftime', async () =
   }
 });
 
-test('rivals: a line for beating them, two for losing to Green Bay', async () => {
-  feed.reply = regularSeason(versus(9, game('2026-10-11T17:00Z', 21, 19)));
-  assert.match(ssml(await launch()), /Bear down! .* Beating Green Bay is the only thing/);
-  feed.reply = regularSeason(versus(9, game('2026-10-11T17:00Z', 19, 21)));
-  assert.match(ssml(await launch()), /cheese on their heads\. Losing is bad\. .* fine\./);
-  feed.reply = regularSeason(versus(16, game('2026-10-11T17:00Z', 19, 21)));
-  assert.match(ssml(await launch()), /pillaged by people from Minnesota/);
+test('rivals have their own lines', async () => {
+  for (const [id, bears, them, expected] of [
+    [9, 21, 19, /1 and 0\. Beating Green Bay is the only thing that keeps this city warm\.<\/speak>/],
+    [9, 19, 21, /0 and 1\. To Green Bay\. They lost to people who wear cheese on their heads\.<\/speak>/],
+    [16, 19, 21, /0 and 1\. They were pillaged by people from Minnesota/],
+  ]) {
+    useLastKind();
+    feed.reply = regularSeason(versus(id, game('2026-10-11T17:00Z', bears, them)));
+    assert.match(ssml(await launch()), expected);
+  }
 });
 
 test('roasts the box score, and stays quiet when nothing was bad', async () => {
   const loss = regularSeason(game('2026-10-11T17:00Z', 19, 21));
   const cases = [
-    [boxscore({ turnovers: '4' }), /football\. 4 turnovers\. They were more generous than Santa\. Their/],
+    [boxscore({ turnovers: '4' }), /0 and 1\. 4 turnovers\. They were more generous than Santa\.<\/speak>/],
     [boxscore({ sacksYardsLost: '5-41' }), /sacked 5 times/],
     [boxscore({ totalPenaltiesYards: '11-95' }), /11 penalties for 95 yards/],
     [boxscore({ rushingYards: '-3' }), /-3 rushing yards/],
@@ -295,11 +302,11 @@ test('roasts the box score, and stays quiet when nothing was bad', async () => {
     [boxscore({ totalYards: '199' }), /199 total yards/],
     [boxscore({ thirdDownEff: '1-12' }), /converted 1 of 12 third downs/],
     [boxscore({}, { totalYards: '512' }), /gave up 512 yards/],
-    [boxscore(), /learn how to play football\. Their regular season record/],
-    [{ status: 500 }, /learn how to play football\. Their regular season record/],
+    [boxscore(), /0 and 1\. They need to learn how to play football\.<\/speak>/],
+    [{ status: 500 }, /0 and 1\. They need to learn how to play football\.<\/speak>/],
   ];
   for (const [stats, expected] of cases) {
-    forget();
+    useLastKind();
     feed.reply = withStats(stats, loss);
     assert.match(ssml(await launch()), expected);
   }
@@ -307,8 +314,10 @@ test('roasts the box score, and stays quiet when nothing was bad', async () => {
 });
 
 test('halftime roasts use first-half limits', async () => {
+  useLastKind();
   feed.reply = withStats(boxscore({ sacksYardsLost: '2-15' }), withLive(scoreboard('9', '17', 'STATUS_HALFTIME')));
   assert.match(ssml(await launch()), /sacked 2 times/);
+  useLastKind();
   feed.reply = withStats(boxscore({ rushingYards: '60' }), withLive(scoreboard('9', '17', 'STATUS_HALFTIME')));
   assert.doesNotMatch(ssml(await launch()), /rushing yards|They ran/);
 });

@@ -20,29 +20,22 @@ const isPlayoff = (g) => g.seasonType === 3;
 const isHalftime = (g) => g.status.name === 'STATUS_HALFTIME';
 const roundName = (g) => (lines.ROUNDS[g.week] || { name: 'the playoffs' }).name;
 
-// One roast from the box score, if anything in it was bad enough.
-function statLine(stats, half = false) {
-  if (!stats) return [];
-  const bad = lines.STAT_LINES.filter((l) => l.when(stats, half));
-  return pickSome(bad, 1, lines.STAT_LINES).map((l) => l.say(stats));
+// Each report gets exactly one insult, from one randomly picked kind. Kinds that do not apply are undefined.
+function oneInsult(...kinds) {
+  const usable = kinds.filter(Boolean);
+  return usable[Math.floor(Math.random() * usable.length)]();
+}
+const from = (list) => () => pick(list);
+
+// A roast from the box score, if anything in it was bad enough.
+function statRoast(stats, half = false) {
+  const bad = stats ? lines.STAT_LINES.filter((l) => l.when(stats, half)) : [];
+  return bad.length ? () => pickSome(bad, 1, lines.STAT_LINES)[0].say(stats) : undefined;
 }
 
-function rivalLines({ opponentId, us, them }) {
+function rivalry({ opponentId, us, them }) {
   const rival = lines.RIVALS[opponentId];
-  if (!rival) return [];
-  return us > them ? pickSome(rival.win, 1) : pickSome(rival.loss, rival.count);
-}
-
-function recordSpeech({ wins, losses, ties }) {
-  const record = `Their regular season record is ${wins} and ${losses}${ties ? ` and ${ties}` : ''}.`;
-  return wins > losses ? [record, pick(lines.WINNING_RECORD_LINES)] : [record];
-}
-
-// The worse the loss, the more insults.
-function lossLines({ us, them }) {
-  const margin = them - us;
-  if (margin >= lines.BLOWOUT) return [pick(lines.BLOWOUT_LINES), ...pickSome(lines.LOSS_LINES, 2)];
-  return pickSome(lines.LOSS_LINES, margin >= 10 ? 2 : 1);
+  return rival && from(us > them ? rival.win : rival.loss);
 }
 
 function halftimeSpeech(game, stats) {
@@ -53,15 +46,13 @@ function halftimeSpeech(game, stats) {
     return [
       `${start} losing to the ${opponent}, ${them} to ${us}.`,
       losingSound(game),
-      ...pickSome(insults, lines.HALFTIME_LOSING_COUNT),
-      ...statLine(stats, true),
+      oneInsult(from(insults), statRoast(stats, true)),
     ];
   }
   const state = us > them ? 'somehow beating' : 'tied with';
   return [
     `${start} ${state} the ${opponent}, ${us} to ${them}.`,
-    pick(lines.HALFTIME_LINES),
-    ...statLine(stats, true),
+    oneInsult(from(lines.HALFTIME_LINES), statRoast(stats, true)),
   ];
 }
 
@@ -75,20 +66,15 @@ function playoffSpeech(start, game, record, stats) {
       `${start} beat the ${opponent}, ${us} to ${them}.`,
       ...Array(superBowl ? 2 : 1).fill(soundTag('cheer.mp3')),
       ...(round ? [round.next] : []),
-      pick(superBowl ? lines.SUPER_BOWL_WIN_LINES : lines.PLAYOFF_WIN_LINES),
-      ...rivalLines(game),
-      ...statLine(stats),
       `They are ${played}`,
+      oneInsult(from(superBowl ? lines.SUPER_BOWL_WIN_LINES : lines.PLAYOFF_WIN_LINES), rivalry(game), statRoast(stats)),
     ];
   }
   return [
     `${start} lost to the ${opponent}, ${them} to ${us}.`,
     soundTag('sad-trombone.mp3'),
-    'Their season is over.',
-    ...pickSome(superBowl ? lines.SUPER_BOWL_LOSS_LINES : lines.PLAYOFF_LOSS_LINES, lines.PLAYOFF_LOSS_COUNT),
-    ...rivalLines(game),
-    ...statLine(stats),
-    `They finished ${played}`,
+    `Their season is over. They finished ${played}`,
+    oneInsult(from(superBowl ? lines.SUPER_BOWL_LOSS_LINES : lines.PLAYOFF_LOSS_LINES), rivalry(game), statRoast(stats)),
   ];
 }
 
@@ -98,33 +84,32 @@ function finalSpeech(game, record, stats) {
     weekday: 'long', month: 'long', day: 'numeric', timeZone: TZ,
   });
   if (isPlayoff(game)) return playoffSpeech(`On ${day}, in ${roundName(game)}, the Bears`, game, record, stats);
+  const { wins, losses, ties } = record;
+  const recordSpeech = `Their regular season record is ${wins} and ${losses}${ties ? ` and ${ties}` : ''}.`;
+  const compliment = wins > losses ? from(lines.WINNING_RECORD_LINES) : undefined;
   const start = `On ${day}, the Bears`;
   if (us > them) {
     return [
       `${start} beat the ${opponent}, ${us} to ${them}.`,
       soundTag('cheer.mp3'),
-      pick(lines.WIN_LINES),
-      ...rivalLines(game),
-      ...statLine(stats),
-      ...recordSpeech(record),
+      recordSpeech,
+      oneInsult(from(lines.WIN_LINES), compliment, rivalry(game), statRoast(stats)),
     ];
   }
   if (us < them) {
+    const insults = them - us >= lines.BLOWOUT ? lines.BLOWOUT_LINES : lines.LOSS_LINES;
     return [
       `${start} lost to the ${opponent}, ${them} to ${us}.`,
       losingSound(game),
-      ...lossLines(game),
-      ...rivalLines(game),
-      ...statLine(stats),
-      ...recordSpeech(record),
+      recordSpeech,
+      oneInsult(from(insults), compliment, rivalry(game), statRoast(stats)),
     ];
   }
   return [
     `${start} tied the ${opponent}, ${us} to ${them}.`,
     soundTag('crickets.mp3'),
-    pick(lines.TIE_LINES),
-    ...statLine(stats),
-    ...recordSpeech(record),
+    recordSpeech,
+    oneInsult(from(lines.TIE_LINES), statRoast(stats)),
   ];
 }
 

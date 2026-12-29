@@ -53,7 +53,7 @@ test('logs the request, ESPN calls, game and reply, without personal data', asyn
   assert.match(all, /INFO {2}ESPN call path=nfl\/scoreboard ms=\d+ kb=\d+/);
   assert.match(all, /WARN {2}No box score, skipping the roast game=2026-10-11T17:00Z/);
   assert.match(all, /INFO {2}Game id=2026-10-11T17:00Z bears=31 opponent="Green Bay Packers" them=7/);
-  assert.match(all, /INFO {2}Reply ms=\d+ text="On Sunday, .* 31 to 7\. \[cheer\.mp3\] Bear down!/);
+  assert.match(all, /INFO {2}Reply ms=\d+ text="On Sunday, .* 31 to 7\. \[cheer\.mp3\] Their regular season record is 1 and 0\. Bear down!/);
   assert.doesNotMatch(all, /SECRET/);
 });
 
