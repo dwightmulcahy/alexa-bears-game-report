@@ -106,14 +106,22 @@ No `Alexa request` line when you talk to the skill means the request never reach
 
 ## Release
 
-Tag a commit on `main` and push the tag:
+Changes go to `main` through pull requests. The `release` branch holds what is live. To release what is on `main`:
 
 ```sh
+git checkout main && git pull
+git checkout release && git merge main
 git tag v0.3.0
-git push origin v0.3.0
+git push origin release v0.3.0
 ```
 
-CI tests it, then publishes the image as `v0.3.0` and, if it is the newest commit on `main`, as `latest`. To stay on one release, put its tag in `docker-compose.yml` in place of `latest`.
+CI tests it, then publishes these images:
+
+| Image tag | What it is |
+|---|---|
+| `latest` | The newest commit on `release`. `docker-compose.yml` uses this one. |
+| `v0.3.0` | That release. Use it to stay on one version. |
+| `main` | The newest commit on `main`, not released yet. |
 
 ## Edit
 

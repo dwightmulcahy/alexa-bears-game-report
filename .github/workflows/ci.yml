@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, release]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
@@ -74,9 +74,9 @@ jobs:
     needs: [skill, sounds, image]
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # One at a time, so a branch and its release tag cannot overwrite each other midway.
+    # A branch and a tag on the same commit publish one after the other.
     concurrency:
-      group: publish
+      group: publish-${{ github.sha }}
       cancel-in-progress: false
     permissions:
       contents: read
@@ -92,10 +92,12 @@ jobs:
         run: |
           # v0.3.0 on a release tag, or v0.3.0-2-gabc1234 two commits after it.
           version=$(git describe --tags --match 'v*' --always)
+          head=$(git rev-parse HEAD)
           tags=(-t "$IMAGE:$GITHUB_SHA")
-          if [ "$GITHUB_REF_TYPE" = tag ]; then tags+=(-t "$IMAGE:$GITHUB_REF_NAME"); fi
-          # Tagging an old commit must not move latest backwards.
-          if [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ]; then tags+=(-t "$IMAGE:latest"); fi
+          for tag in $(git tag --points-at HEAD 'v*'); do tags+=(-t "$IMAGE:$tag"); done
+          # Only the newest commit of each branch, so an old tag cannot move them backwards.
+          if [ "$head" = "$(git rev-parse -q --verify origin/release)" ]; then tags+=(-t "$IMAGE:latest"); fi
+          if [ "$head" = "$(git rev-parse -q --verify origin/main)" ]; then tags+=(-t "$IMAGE:main"); fi
           echo "Publishing $version: ${tags[*]}"
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker buildx create --use
