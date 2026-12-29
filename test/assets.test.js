@@ -14,6 +14,12 @@ test('every intent in the voice model has a handler', () => {
   for (const { name } of languageModel.intents) assert.ok(source.includes(`'${name}'`), name);
 });
 
+test('the README lists every question in the voice model', () => {
+  const { intents } = JSON.parse(read('skill-package/interactionModels/custom/en-US.json')).interactionModel.languageModel;
+  const readme = read('README.md').toString();
+  for (const sample of intents.flatMap((i) => i.samples)) assert.ok(readme.includes(`"${sample}"`), sample);
+});
+
 test('skill manifest is valid JSON with an en-US locale', () => {
   assert.ok(JSON.parse(read('skill-package/skill.json')).manifest.publishingInformation.locales['en-US'].name);
 });

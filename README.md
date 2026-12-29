@@ -8,11 +8,7 @@ Alexa skill that announces the Chicago Bears' last final score, then plays cheer
 
 After a final it also gives the regular season record, plus a backhanded compliment if it is a winning one.
 
-Ask "when do the Bears play next" or "what channel is the Bears game on" for the opponent, kickoff in your Echo's time zone, and U.S. channels.
-
 It roasts the worst numbers in the box score, adds more insults for bigger losses, and has extra lines for the Packers, Vikings and Lions. It avoids recent sayings until it restarts.
-
-Ask "for the standings" or "what place are the Bears in" for the NFC North and the Bears' playoff seed.
 
 Playoff games name the round, use their own sayings and give the playoff record. A playoff loss gets three insults, and a Super Bowl win gets double cheering.
 
@@ -21,6 +17,20 @@ Asked during halftime of a Bears game, it gives the halftime score and one insul
 > "Alexa, ask bears game report for the halftime report"
 
 During the rest of a game it gives the live score and time left.
+
+## What you can ask
+
+Say "Alexa, ask bears game report" followed by one of these. "Alexa, open bears game report" gives the score.
+
+| Topic | Questions | Answer |
+|---|---|---|
+| Score | "did the bears win"<br>"did the bears lose"<br>"did the bears win or lose"<br>"if the bears won"<br>"if the bears lost"<br>"how did the bears do"<br>"what was the bears score"<br>"what was the score"<br>"for the score"<br>"for the live score"<br>"what is the score"<br>"what is the score right now"<br>"are the bears winning"<br>"are the bears losing"<br>"who won the bears game"<br>"did they win"<br>"did they lose"<br>"for the halftime report"<br>"for the halftime score"<br>"what is the halftime score"<br>"how are the bears doing at halftime"<br>"how are the bears doing" | The live score during a game, the halftime report at halftime, or the last final score and season record. Every phrase here gives the same report. |
+| Next game | "when do the bears play next"<br>"when do the bears play"<br>"when is the next bears game"<br>"when is the next game"<br>"for the next game"<br>"who do the bears play next"<br>"who are the bears playing next"<br>"what channel is the bears game on"<br>"what channel are the bears on"<br>"what channel is the next game on" | The opponent, kickoff in your Echo's time zone, and U.S. channels. |
+| Prediction | "for a prediction"<br>"for the prediction"<br>"for your prediction"<br>"who is going to win"<br>"who will win"<br>"will the bears win"<br>"will the bears lose"<br>"are the bears going to win"<br>"are the bears going to lose" | ESPN's win probability for the next game, then a much worse forecast. |
+| Standings | "for the standings"<br>"what are the standings"<br>"what place are the bears in"<br>"are the bears in first place"<br>"are the bears in the playoffs"<br>"are the bears going to make the playoffs"<br>"how is the division looking" | The Bears' place and record, the rest of the NFC North, and their playoff seed. |
+| Help | "help" | An example of what to ask. |
+
+Alexa also understands close variations of these.
 
 ## Hands-free with Alexa Routines
 
