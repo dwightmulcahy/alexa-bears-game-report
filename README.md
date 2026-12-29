@@ -83,7 +83,7 @@ See them in Container Station, or run `docker logs -f bears-game-report`. Times 
 
 | Message | Meaning |
 |---|---|
-| `Listening on port` | The server started. `version` is the commit the image was built from. |
+| `Listening on port` | The server started. `skill` is the release version, such as `v0.3.0`. `v0.3.0-2-gabc1234` means two commits after that release. |
 | `Alexa request`, `Reply` | What Alexa asked, what it was told, and how long it took. Alexa gives up after 8 seconds. |
 | `Game` | The game and score the report is based on. |
 | `ESPN call`, `ESPN call failed` | Each request to ESPN. |
@@ -103,6 +103,17 @@ No `Alexa request` line when you talk to the skill means the request never reach
 6. Alexa console, Build, Endpoint: choose AWS Lambda ARN, paste the ARN into Default Region, and save.
 7. Alexa console, Build, JSON Editor: paste `skill-package/interactionModels/custom/en-US.json`, save, and build.
 8. Alexa console, Test: set the skill to Development.
+
+## Release
+
+Tag a commit on `main` and push the tag:
+
+```sh
+git tag v0.3.0
+git push origin v0.3.0
+```
+
+CI tests it, then publishes the image as `v0.3.0` and, if it is the newest commit on `main`, as `latest`. To stay on one release, put its tag in `docker-compose.yml` in place of `latest`.
 
 ## Edit
 

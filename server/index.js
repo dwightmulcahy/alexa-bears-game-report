@@ -32,7 +32,9 @@ function createApp(skill, { verify = true } = {}) {
 }
 
 function main() {
-  const { SKILL_ID, VERSION, PORT = 3000 } = process.env;
+  const {
+    SKILL_ID, VERSION = 'local', COMMIT, BUILT, PORT = 3000,
+  } = process.env;
   if (!/^amzn1\.ask\.skill\.[0-9a-f-]{36}$/.test(SKILL_ID)) {
     log.error('Set SKILL_ID to your Alexa skill ID (amzn1.ask.skill....)', { SKILL_ID });
     process.exitCode = 1;
@@ -41,7 +43,7 @@ function main() {
   const { skill } = require('../lambda/index.js');
   const server = createApp(skill).listen(PORT, () => {
     log.info(`Listening on port ${server.address().port}`, {
-      version: VERSION, node: process.version, skill: SKILL_ID,
+      skill: VERSION, commit: COMMIT, built: BUILT, node: process.version, cpu: process.arch, id: SKILL_ID,
     });
   });
   process.on('SIGTERM', () => {

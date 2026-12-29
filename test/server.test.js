@@ -55,8 +55,9 @@ const run = (env) => spawn(process.execPath, [path.join(__dirname, '../server/in
 });
 
 test('process: starts, reports healthy, verifies signatures, stops on SIGTERM', async () => {
-  const child = run({ PORT: '0' });
+  const child = run({ PORT: '0', VERSION: 'v1.2.3', COMMIT: 'abc1234' });
   const [line] = await once(child.stdout, 'data');
+  assert.match(String(line), / skill=v1\.2\.3 commit=abc1234 node=v/);
   const url = `http://127.0.0.1:${String(line).match(/port (\d+)/)[1]}`;
   assert.equal(await (await fetch(`${url}/health`)).text(), 'ok');
   assert.equal((await post(url)).status, 400);
